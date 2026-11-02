@@ -28,7 +28,9 @@ from tardis.transport.montecarlo.estimators.estimators_continuum import (
 from tardis.transport.montecarlo.estimators.estimators_line import (
     init_estimators_line,
 )
-from tardis.transport.montecarlo.interaction_events import LineInteractionType
+from tardis.transport.montecarlo.kernels.configuration_enums import (
+    LineInteractionType,
+)
 from tardis.transport.montecarlo.macro_atom import MacroAtomTransitionType
 from tardis.transport.montecarlo.modes.classic.packet_propagation import (
     packet_propagation as propagate_classic,

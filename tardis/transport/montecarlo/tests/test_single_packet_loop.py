@@ -23,14 +23,12 @@ from tardis.transport.montecarlo.estimators.estimators_bulk import (
 from tardis.transport.montecarlo.estimators.estimators_line import (
     EstimatorsLine,
 )
+from tardis.transport.montecarlo.kernels import processes
 from tardis.transport.montecarlo.modes.classic import (
     packet_propagation as classic_propagation,
 )
 from tardis.transport.montecarlo.modes.classic.packet_propagation import (
     packet_propagation,
-)
-from tardis.transport.montecarlo.modes.nonhomologous import (
-    interaction_event_callers as nonhomologous_callers,
 )
 from tardis.transport.montecarlo.modes.nonhomologous import (
     packet_propagation as nonhomologous_propagation,
@@ -416,14 +414,14 @@ def scatter_packet_loop(
     recording_tracker.max_line_events = 1
     montecarlo_configuration.LINE_INTERACTION_TYPE = 0
     montecarlo_configuration.DISABLE_LINE_SCATTERING = False
-    monkeypatch.setattr(nonhomologous_callers, "get_random_mu", lambda: 1.0)
+    monkeypatch.setattr(processes, "get_random_mu", lambda: 1.0)
     monkeypatch.setattr(
         nonhomologous_propagation,
         "line_scatter_event",
         getattr(
-            nonhomologous_callers.line_scatter_event,
+            processes.line_scatter_event,
             "py_func",
-            nonhomologous_callers.line_scatter_event,
+            processes.line_scatter_event,
         ),
     )
     return getattr(
