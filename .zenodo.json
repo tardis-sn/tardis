@@ -121,10 +121,10 @@
       "name": "Yu, Jenny"
     },
     {
-      "name": "O'Brien, Jack"
+      "name": "Sondhi, Dhruv"
     },
     {
-      "name": "Sondhi, Dhruv"
+      "name": "O'Brien, Jack"
     },
     {
       "name": "Shields, Josh",
@@ -160,16 +160,16 @@
       "name": "Savel, Arjun"
     },
     {
-      "name": "Marie Lynn, Haille"
-    },
-    {
       "name": "Singh, Shreyas"
     },
     {
-      "name": "Reinecke, Martin"
+      "name": "Marie Lynn, Haille"
     },
     {
       "name": "Eweis, Youssef"
+    },
+    {
+      "name": "Reinecke, Martin"
     },
     {
       "name": "Shah, Swayam",
@@ -179,66 +179,62 @@
       "name": "Holas, Alexander"
     },
     {
-      "name": "Visser, Erin"
-    },
-    {
       "name": "Bylund, Tomas"
     },
     {
-      "name": "Bentil, Laud"
+      "name": "Visser, Erin"
     },
     {
       "name": "Black, William"
     },
     {
-      "name": "Saraf, Shreyans"
+      "name": "Bentil, Laud"
     },
     {
       "name": "Lu, Jing"
     },
     {
-      "name": "Dutta, Anirban"
+      "name": "Kumar, Asish"
     },
     {
       "name": "Groneck, Ryan"
     },
     {
-      "name": "Kumar, Asish"
+      "name": "Dutta, Anirban"
+    },
+    {
+      "name": "Saraf, Shreyans"
     },
     {
       "name": "Eguren, Jordi",
       "orcid": "0000-0002-2328-8030"
     },
     {
-      "name": "Bartnik, Matthew"
+      "name": "Kumar, Ansh"
     },
     {
-      "name": "Kumar, Ansh"
+      "name": "Bartnik, Matthew"
     },
     {
       "name": "Srivastava, Sarthak"
     },
     {
-      "name": "Alam, Arib"
+      "name": "Magee, Mark"
     },
     {
       "name": "Varma Buddaraju, Rohith"
     },
     {
-      "name": "Magee, Mark"
+      "name": "Alam, Arib"
     },
     {
       "name": "Livneh, Ran"
     },
     {
-      "name": "Daksh, Ayushi"
-    },
-    {
       "name": "Kambham, Satwik"
     },
     {
-      "name": "Dadu, Aaryan",
-      "orcid": "0009-0005-3670-8777"
+      "name": "Daksh, Ayushi"
     },
     {
       "name": "Roldan, Israel"
@@ -249,17 +245,24 @@
       "affiliation": "Texas A&M University"
     },
     {
-      "name": "Rajagopalan, Srinath"
-    },
-    {
-      "name": "Bhakar, Jayant"
+      "name": "Powers, Cecelia"
     },
     {
       "name": "Mishra, Sashank",
       "orcid": "0000-0001-8302-1584"
     },
     {
-      "name": "Powers, Cecelia"
+      "name": "Dadu, Aaryan",
+      "orcid": "0009-0005-3670-8777"
+    },
+    {
+      "name": "Bhakar, Jayant"
+    },
+    {
+      "name": "Rajagopalan, Srinath"
+    },
+    {
+      "name": "Nitish, P"
     },
     {
       "name": "Actions, GitHub"
@@ -271,26 +274,26 @@
       "name": "Jain, Rinkle"
     },
     {
-      "name": "Nitish, P"
-    },
-    {
-      "name": "Brar, Antreev"
-    },
-    {
       "name": "Singh, Sourav"
     },
     {
       "name": "Chaumal, Aarya"
     },
     {
+      "name": "Brar, Antreev"
+    },
+    {
       "name": "Gupta, Harshul"
+    },
+    {
+      "name": "Gangbhoj, Riddhi"
+    },
+    {
+      "name": "Selsing, Jonatan"
     },
     {
       "name": "Gupta, Angel",
       "orcid": "0009-0007-6690-938X"
-    },
-    {
-      "name": "Selsing, Jonatan"
     },
     {
       "name": "Sofiatti, Caroline"
@@ -299,10 +302,7 @@
       "name": "Kowalski, Nathan"
     },
     {
-      "name": "Gangbhoj, Riddhi"
-    },
-    {
-      "name": "Kunisetty, Saanvi"
+      "name": "Talegaonkar, Chinmay"
     },
     {
       "name": "Perkins, Haille"
@@ -314,7 +314,7 @@
       "name": "Patidar, Abhishek"
     },
     {
-      "name": "Talegaonkar, Chinmay"
+      "name": "Kunisetty, Saanvi"
     },
     {
       "name": "Aggarwal, Yash"
@@ -326,29 +326,28 @@
       "name": "Patra, Nilesh"
     },
     {
-      "name": "Buchner, Johannes"
-    },
-    {
       "name": "Volodin, Dmitry"
-    },
-    {
-      "name": "Vieira, Nicholas"
-    },
-    {
-      "name": "Diddige, Harshitha"
     },
     {
       "name": "Bhandari, Jhalak"
     },
     {
+      "name": "Vieira, Nicholas"
+    },
+    {
+      "name": "Karthik Koundinya, G"
+    },
+    {
+      "name": "Diddige, Harshitha"
+    },
+    {
       "name": "Sarafina, Nance"
     },
     {
-      "name": "Yap, Kevin"
+      "name": "Buchner, Johannes"
     },
     {
-      "name": "Nagadevi, Kona",
-      "orcid": "0009-0005-2784-6895"
+      "name": "Yap, Kevin"
     },
     {
       "name": "Martinez, Laureano"
@@ -372,29 +371,33 @@
       "name": "Wahi, Ujjwal"
     },
     {
-      "name": "Nayak U, Ashwin"
+      "name": "Jaiswal, Abhayraj",
+      "orcid": "0009-0003-8477-2963"
     },
     {
       "name": "Gupta, Suyash"
     },
     {
-      "name": "Dasgupta, Debajyoti"
-    },
-    {
-      "name": "Watson, Clyde"
-    },
-    {
-      "name": "Jaiswal, Abhayraj",
-      "orcid": "0009-0003-8477-2963"
+      "name": "PATIDAR, ABHISHEK"
     },
     {
       "name": "Kumar, Atul"
     },
     {
+      "name": "Nayak U, Ashwin"
+    },
+    {
       "name": "Kumar, Aman"
     },
     {
-      "name": "PATIDAR, ABHISHEK"
+      "name": "Watson, Clyde"
+    },
+    {
+      "name": "Dasgupta, Debajyoti"
+    },
+    {
+      "name": "Nagadevi, Kona",
+      "orcid": "0009-0005-2784-6895"
     },
     {
       "name": "Chen, Nutan"
