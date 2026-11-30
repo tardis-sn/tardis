@@ -20,6 +20,7 @@ from tardis.plasma.equilibrium.rates.heating_cooling_rates import (
     CollisionalIonizationThermalRates,
     FreeFreeThermalRates,
 )
+from tardis.plasma.exceptions import PlasmaIonizationError
 from tardis.plasma.radiation_field import DilutePlanckianRadiationField
 
 logger = logging.getLogger(__name__)
@@ -29,20 +30,24 @@ logger = logging.getLogger(__name__)
 # derivative matters, and the residual is smooth to ~1e-9 at this step.
 ROW_SCALE_RELATIVE_STEP = 1e-4
 
-# Inner closure required of every accepted thermal state.
-THERMAL_BALANCE_RESIDUAL_LIMITS = {
-    # Level equations close relative to the total rate of each equation.
-    "relative_trial_level_residual": LEVEL_RESIDUAL_LIMIT,
-    "relative_level_residual": LEVEL_RESIDUAL_LIMIT,
-    "charge_residual": 1e-10,
-}
-
 # Closure of the outer residuals of each shell: the electron-density change
 # and the fractional heating. The charge projection solves for the electron
 # density independently, so the projected value can differ slightly from the
 # trial value; the heating residual subtracts nearly cancelling rates. Shells
 # outside these limits are reported by a warning and the run continues.
 ELECTRON_AND_THERMAL_RESIDUAL_LIMITS = np.array([2e-8, 2e-7])
+
+# Final limits required of every accepted thermal state.
+THERMAL_BALANCE_RESIDUAL_LIMITS = {
+    # Level equations close relative to the total rate of each equation.
+    "relative_trial_level_residual": LEVEL_RESIDUAL_LIMIT,
+    # The final check level residual is re-evaluated at the charge-solved
+    # electron density, which differs from the trial density by up to the
+    # electron limit. The electron-dependent rates shift by at most that
+    # fraction of the total rate, so it is set to the electron limit.
+    "relative_level_residual": ELECTRON_AND_THERMAL_RESIDUAL_LIMITS[0],
+    "charge_residual": 1e-10,
+}
 
 
 class ThermalBalanceSolver:
@@ -266,6 +271,39 @@ class ElectronThermalBalanceSolver:
         logger.info("Heating: %s", fractional_heating)
         return residual
 
+    def calculate_trial_residual(
+        self, candidate: npt.NDArray[np.float64]
+    ) -> npt.NDArray[np.float64]:
+        """Calculate residuals at an optimizer trial point.
+
+        A trial point at which the ionization balance cannot be solved is
+        rejected with nonfinite residuals. At a trust-region trial step this
+        makes ``least_squares`` shorten its step. At the initial point the
+        optimizer raises, and a nonfinite finite-difference column makes its
+        Jacobian nonfinite.
+
+        Parameters
+        ----------
+        candidate : numpy.ndarray
+            Interleaved electron-density fractions and electron-to-radiation
+            temperature ratios for each shell.
+
+        Returns
+        -------
+        numpy.ndarray
+            Residuals from ``calculate_residual``, or NaN if the ionization
+            balance failed at the candidate.
+        """
+        try:
+            return self.calculate_residual(candidate)
+        except PlasmaIonizationError as error:
+            logger.warning(
+                "Rejecting thermal-balance trial point with T_e/T_rad %s: %s",
+                candidate[1::2],
+                error,
+            )
+            return np.full_like(candidate, np.nan)
+
     def calculate_row_scale(
         self,
         candidate: npt.NDArray[np.float64],
@@ -308,7 +346,9 @@ class ElectronThermalBalanceSolver:
             stepped_candidate = candidate.copy()
             stepped_candidate[variable_idx::2] += step
             derivative = (
-                self.calculate_residual(stepped_candidate)[variable_idx::2]
+                self.calculate_trial_residual(stepped_candidate)[
+                    variable_idx::2
+                ]
                 - residual[variable_idx::2]
             ) / step
             usable = np.isfinite(derivative) & (derivative != 0.0)
@@ -328,13 +368,16 @@ class ElectronThermalBalanceSolver:
         initial_guess: npt.NDArray[np.float64],
         lower_bound: npt.NDArray[np.float64],
         upper_bound: npt.NDArray[np.float64],
-    ) -> OptimizeResult:
+        residual_limits: npt.NDArray[np.float64],
+    ) -> npt.NDArray[np.float64]:
         """
         Solve charge and heating balance for all shells jointly.
 
-        Each residual row is divided by its Jacobian diagonal at the initial
-        guess (see ``calculate_row_scale``). The scaling leaves the roots
-        unchanged.
+        The solve returns the initial guess if every shell is already within
+        ``residual_limits``, and otherwise stops once every shell is. Each
+        residual row is divided by its Jacobian diagonal at the initial guess
+        (see ``calculate_row_scale``). The scaling leaves the roots and the
+        closure test unchanged.
 
         Parameters
         ----------
@@ -345,14 +388,20 @@ class ElectronThermalBalanceSolver:
             Lower bounds for each value in `initial_guess`.
         upper_bound : numpy.ndarray
             Upper bounds for each value in `initial_guess`.
+        residual_limits : numpy.ndarray
+            Interleaved electron and heating limits, either for each shell or
+            one pair for all shells. Zero limits never stop the solve early,
+            which gives the optimizer's tightest root.
 
         Returns
         -------
-        scipy.optimize.OptimizeResult
-            Result of the joint nonlinear least-squares solve. Its ``fun``
-            holds the row-scaled residuals.
+        numpy.ndarray
+            Accepted interleaved electron-density fractions and temperature
+            ratios.
         """
         initial_residual = self.calculate_residual(initial_guess)
+        if self.find_converged_shells(initial_residual, residual_limits).all():
+            return initial_guess.copy()
         row_scale = self.calculate_row_scale(
             initial_guess, initial_residual, upper_bound
         )
@@ -363,7 +412,13 @@ class ElectronThermalBalanceSolver:
             # The optimizer starts at the initial guess, already evaluated.
             if np.array_equal(candidate, initial_guess):
                 return initial_residual * row_scale
-            return self.calculate_residual(candidate) * row_scale
+            return self.calculate_trial_residual(candidate) * row_scale
+
+        def stop_once_converged(intermediate_result: OptimizeResult) -> None:
+            if self.find_converged_shells(
+                intermediate_result.fun / row_scale, residual_limits
+            ).all():
+                raise StopIteration
 
         no_shells = len(initial_guess) // 2
         return least_squares(
@@ -373,8 +428,9 @@ class ElectronThermalBalanceSolver:
             jac_sparsity=block_diag([np.ones((2, 2))] * no_shells),
             verbose=1,
             method="trf",
+            callback=stop_once_converged,
             **self.least_squares_settings,
-        )
+        ).x
 
     @staticmethod
     def calculate_electron_and_thermal_residuals(
@@ -402,13 +458,20 @@ class ElectronThermalBalanceSolver:
     @staticmethod
     def find_converged_shells(
         residuals: npt.NDArray[np.float64],
+        residual_limits: npt.NDArray[
+            np.float64
+        ] = ELECTRON_AND_THERMAL_RESIDUAL_LIMITS,
     ) -> npt.NDArray[np.bool_]:
-        """Find the shells within ``ELECTRON_AND_THERMAL_RESIDUAL_LIMITS``.
+        """Find the shells whose residuals are all within their limits.
 
         Parameters
         ----------
         residuals : numpy.ndarray
             Interleaved electron and heating residuals for each shell.
+        residual_limits : numpy.ndarray, optional
+            Interleaved electron and heating limits, either for each shell or
+            one pair for all shells. Defaults to
+            ``ELECTRON_AND_THERMAL_RESIDUAL_LIMITS``.
 
         Returns
         -------
@@ -418,7 +481,7 @@ class ElectronThermalBalanceSolver:
         """
         return np.all(
             np.abs(np.asarray(residuals)).reshape(-1, 2)
-            <= ELECTRON_AND_THERMAL_RESIDUAL_LIMITS,
+            <= np.asarray(residual_limits).reshape(-1, 2),
             axis=1,
         )
 
@@ -563,8 +626,11 @@ class ElectronThermalBalanceSolver:
             If the populations or the level and charge closure are invalid.
         """
         accepted_candidate = self.solve_multiple_shells(
-            initial_guess, lower_bound, upper_bound
-        ).x
+            initial_guess,
+            lower_bound,
+            upper_bound,
+            ELECTRON_AND_THERMAL_RESIDUAL_LIMITS,
+        )
         evaluation = self.evaluate_candidate(accepted_candidate)
         self.validate_evaluation(evaluation)
         self.warn_failed_shells(evaluation)
