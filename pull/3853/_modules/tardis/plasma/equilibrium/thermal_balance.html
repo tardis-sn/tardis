@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../../_static/tardis_logo.ico"/>
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=3f5835ce"></script>
+      <script src="../../../../_static/documentation_options.js?v=0ba373c6"></script>
       <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -1996,7 +1996,6 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_electron_and_thermal_residuals"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.calculate_electron_and_thermal_residuals()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_residual"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.calculate_residual()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_row_scale"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.calculate_row_scale()</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_trial_residual"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.calculate_trial_residual()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.evaluate_candidate"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.evaluate_candidate()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.find_converged_shells"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.find_converged_shells()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.least_squares_settings"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.least_squares_settings</span></code></a></li>
@@ -4538,6 +4537,12 @@ class ElectronThermalBalanceSolver:
         &quot;&quot;&quot;
         Calculate charge and heating residuals for all shells.
 
+        A candidate at which the ionization balance cannot be solved is
+        rejected with nonfinite residuals. At a trust-region trial step this
+        makes ``least_squares`` shorten its step. At the initial point the
+        optimizer raises, and a nonfinite finite-difference column makes its
+        Jacobian nonfinite.
+
         Parameters
         ----------
         candidate : numpy.ndarray
@@ -4548,17 +4553,26 @@ class ElectronThermalBalanceSolver:
         -------
         numpy.ndarray
             Interleaved normalized electron-density and fractional-heating
-            residuals for each shell.
+            residuals for each shell, or NaN if the ionization balance failed
+            at the candidate.
         &quot;&quot;&quot;
         electron_density_fraction = candidate[::2]
         temperature_ratio = candidate[1::2]
 
         logger.info(&quot;Link: %s&quot;, temperature_ratio)
-        evaluation = self.evaluator.evaluate(
-            self.maximum_electron_density * electron_density_fraction,
-            self.radiation_temperature * temperature_ratio,
-            self.level_initial_guess,
-        )
+        try:
+            evaluation = self.evaluator.evaluate(
+                self.maximum_electron_density * electron_density_fraction,
+                self.radiation_temperature * temperature_ratio,
+                self.level_initial_guess,
+            )
+        except PlasmaIonizationError as error:
+            logger.warning(
+                &quot;Rejecting thermal-balance trial point with T_e/T_rad %s: %s&quot;,
+                temperature_ratio,
+                error,
+            )
+            return np.full_like(candidate, np.nan)
 
         electron_residual = evaluation.electron_residual.to_numpy()
         fractional_heating = evaluation.fractional_heating.to_numpy()
@@ -4575,42 +4589,6 @@ class ElectronThermalBalanceSolver:
         )
         logger.info(&quot;Heating: %s&quot;, fractional_heating)
         return residual</div>
-
-
-<div class="viewcode-block" id="ElectronThermalBalanceSolver.calculate_trial_residual">
-<a class="viewcode-back" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_trial_residual">[docs]</a>
-    def calculate_trial_residual(
-        self, candidate: npt.NDArray[np.float64]
-    ) -&gt; npt.NDArray[np.float64]:
-        &quot;&quot;&quot;Calculate residuals at an optimizer trial point.
-
-        A trial point at which the ionization balance cannot be solved is
-        rejected with nonfinite residuals. At a trust-region trial step this
-        makes ``least_squares`` shorten its step. At the initial point the
-        optimizer raises, and a nonfinite finite-difference column makes its
-        Jacobian nonfinite.
-
-        Parameters
-        ----------
-        candidate : numpy.ndarray
-            Interleaved electron-density fractions and electron-to-radiation
-            temperature ratios for each shell.
-
-        Returns
-        -------
-        numpy.ndarray
-            Residuals from ``calculate_residual``, or NaN if the ionization
-            balance failed at the candidate.
-        &quot;&quot;&quot;
-        try:
-            return self.calculate_residual(candidate)
-        except PlasmaIonizationError as error:
-            logger.warning(
-                &quot;Rejecting thermal-balance trial point with T_e/T_rad %s: %s&quot;,
-                candidate[1::2],
-                error,
-            )
-            return np.full_like(candidate, np.nan)</div>
 
 
 <div class="viewcode-block" id="ElectronThermalBalanceSolver.calculate_row_scale">
@@ -4657,9 +4635,7 @@ class ElectronThermalBalanceSolver:
             stepped_candidate = candidate.copy()
             stepped_candidate[variable_idx::2] += step
             derivative = (
-                self.calculate_trial_residual(stepped_candidate)[
-                    variable_idx::2
-                ]
+                self.calculate_residual(stepped_candidate)[variable_idx::2]
                 - residual[variable_idx::2]
             ) / step
             usable = np.isfinite(derivative) &amp; (derivative != 0.0)
@@ -4726,7 +4702,7 @@ class ElectronThermalBalanceSolver:
             # The optimizer starts at the initial guess, already evaluated.
             if np.array_equal(candidate, initial_guess):
                 return initial_residual * row_scale
-            return self.calculate_trial_residual(candidate) * row_scale
+            return self.calculate_residual(candidate) * row_scale
 
         def stop_once_converged(intermediate_result: OptimizeResult) -&gt; None:
             if self.find_converged_shells(
@@ -5011,7 +4987,7 @@ class ElectronThermalBalanceSolver:
 
   <div role="contentinfo">
     <p>&#169; Copyright 2013-2026, TARDIS Collaboration.
-      <span class="lastupdated">Last updated on 30 Nov 2026.
+      <span class="lastupdated">Last updated on 01 Dec 2026.
       </span></p>
   </div>
 
