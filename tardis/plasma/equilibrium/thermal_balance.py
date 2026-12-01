@@ -233,6 +233,12 @@ class ElectronThermalBalanceSolver:
         """
         Calculate charge and heating residuals for all shells.
 
+        A candidate at which the ionization balance cannot be solved is
+        rejected with nonfinite residuals. At a trust-region trial step this
+        makes ``least_squares`` shorten its step. At the initial point the
+        optimizer raises, and a nonfinite finite-difference column makes its
+        Jacobian nonfinite.
+
         Parameters
         ----------
         candidate : numpy.ndarray
@@ -243,17 +249,26 @@ class ElectronThermalBalanceSolver:
         -------
         numpy.ndarray
             Interleaved normalized electron-density and fractional-heating
-            residuals for each shell.
+            residuals for each shell, or NaN if the ionization balance failed
+            at the candidate.
         """
         electron_density_fraction = candidate[::2]
         temperature_ratio = candidate[1::2]
 
         logger.info("Link: %s", temperature_ratio)
-        evaluation = self.evaluator.evaluate(
-            self.maximum_electron_density * electron_density_fraction,
-            self.radiation_temperature * temperature_ratio,
-            self.level_initial_guess,
-        )
+        try:
+            evaluation = self.evaluator.evaluate(
+                self.maximum_electron_density * electron_density_fraction,
+                self.radiation_temperature * temperature_ratio,
+                self.level_initial_guess,
+            )
+        except PlasmaIonizationError as error:
+            logger.warning(
+                "Rejecting thermal-balance trial point with T_e/T_rad %s: %s",
+                temperature_ratio,
+                error,
+            )
+            return np.full_like(candidate, np.nan)
 
         electron_residual = evaluation.electron_residual.to_numpy()
         fractional_heating = evaluation.fractional_heating.to_numpy()
@@ -270,39 +285,6 @@ class ElectronThermalBalanceSolver:
         )
         logger.info("Heating: %s", fractional_heating)
         return residual
-
-    def calculate_trial_residual(
-        self, candidate: npt.NDArray[np.float64]
-    ) -> npt.NDArray[np.float64]:
-        """Calculate residuals at an optimizer trial point.
-
-        A trial point at which the ionization balance cannot be solved is
-        rejected with nonfinite residuals. At a trust-region trial step this
-        makes ``least_squares`` shorten its step. At the initial point the
-        optimizer raises, and a nonfinite finite-difference column makes its
-        Jacobian nonfinite.
-
-        Parameters
-        ----------
-        candidate : numpy.ndarray
-            Interleaved electron-density fractions and electron-to-radiation
-            temperature ratios for each shell.
-
-        Returns
-        -------
-        numpy.ndarray
-            Residuals from ``calculate_residual``, or NaN if the ionization
-            balance failed at the candidate.
-        """
-        try:
-            return self.calculate_residual(candidate)
-        except PlasmaIonizationError as error:
-            logger.warning(
-                "Rejecting thermal-balance trial point with T_e/T_rad %s: %s",
-                candidate[1::2],
-                error,
-            )
-            return np.full_like(candidate, np.nan)
 
     def calculate_row_scale(
         self,
@@ -346,9 +328,7 @@ class ElectronThermalBalanceSolver:
             stepped_candidate = candidate.copy()
             stepped_candidate[variable_idx::2] += step
             derivative = (
-                self.calculate_trial_residual(stepped_candidate)[
-                    variable_idx::2
-                ]
+                self.calculate_residual(stepped_candidate)[variable_idx::2]
                 - residual[variable_idx::2]
             ) / step
             usable = np.isfinite(derivative) & (derivative != 0.0)
@@ -412,7 +392,7 @@ class ElectronThermalBalanceSolver:
             # The optimizer starts at the initial guess, already evaluated.
             if np.array_equal(candidate, initial_guess):
                 return initial_residual * row_scale
-            return self.calculate_trial_residual(candidate) * row_scale
+            return self.calculate_residual(candidate) * row_scale
 
         def stop_once_converged(intermediate_result: OptimizeResult) -> None:
             if self.find_converged_shells(
