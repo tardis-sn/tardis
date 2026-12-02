@@ -8,6 +8,7 @@ import pytest
 from tardis.plasma.equilibrium.thermal_balance import (
     ElectronThermalBalanceSolver,
 )
+from tardis.plasma.exceptions import PlasmaIonizationError
 
 
 class CurvedValleyEvaluator:
@@ -60,16 +61,73 @@ def test_row_scaling_closes_stiff_valley_shell() -> None:
         CurvedValleyEvaluator(), np.ones(2), pd.DataFrame(), np.ones(2)
     )
 
-    result = solver.solve_multiple_shells(
+    candidate = solver.solve_multiple_shells(
         np.array([0.8, 0.9, 0.8, 0.9]),
         np.array([0.01, 0.5, 0.01, 0.5]),
         np.array([10.0, 2.0, 10.0, 2.0]),
+        np.zeros(4),
     )
 
     np.testing.assert_array_less(
-        np.abs(solver.calculate_residual(result.x)),
+        np.abs(solver.calculate_residual(candidate)),
         1e-8,
         err_msg="a shell did not reach the thermal root",
+    )
+
+
+def test_thermal_solve_rejects_failed_trial_and_reaches_root() -> None:
+    """Reach the thermal root when the ionization balance fails at a trial.
+
+    Claim: When the plasma evaluator raises PlasmaIonizationError at an
+    optimizer trial point, the joint solve rejects that point, shortens its
+    step and still reaches the root.
+    Regime: The two curved-valley shells of the row-scaling test, solved to
+    the optimizer's own tolerance. The evaluator fails once, at the first
+    evaluation that moves the temperature by more than 1e-3 of its start.
+    The row-scale probe moves it by 1e-4 and finite-difference columns by
+    ~1e-8, so the failure fires at the optimizer's first trial step.
+    Verification: The root is known (T = 1.2, n = T**2); both residuals of
+    both shells must be within 1e-8, as in the row-scaling test.
+    """
+    initial_temperature = np.array([0.9, 0.9])
+
+    class FailOnFirstTrialEvaluator:
+        def __init__(self) -> None:
+            self.failed = False
+
+        def evaluate(
+            self,
+            electron_density: npt.NDArray[np.float64],
+            electron_temperature: npt.NDArray[np.float64],
+            level_seed: pd.DataFrame,
+        ) -> SimpleNamespace:
+            moved = np.max(
+                np.abs(electron_temperature / initial_temperature - 1.0)
+            )
+            if not self.failed and moved > 1e-3:
+                self.failed = True
+                raise PlasmaIonizationError("injected trial failure")
+            return CurvedValleyEvaluator().evaluate(
+                electron_density, electron_temperature, level_seed
+            )
+
+    evaluator = FailOnFirstTrialEvaluator()
+    solver = ElectronThermalBalanceSolver(
+        evaluator, np.ones(2), pd.DataFrame(), np.ones(2)
+    )
+
+    candidate = solver.solve_multiple_shells(
+        np.array([0.8, 0.9, 0.8, 0.9]),
+        np.array([0.01, 0.5, 0.01, 0.5]),
+        np.array([10.0, 2.0, 10.0, 2.0]),
+        np.zeros(4),
+    )
+
+    assert evaluator.failed, "no trial point was rejected"
+    np.testing.assert_array_less(
+        np.abs(solver.calculate_residual(candidate)),
+        1e-8,
+        err_msg="a rejected trial point kept the solve from the root",
     )
 
 

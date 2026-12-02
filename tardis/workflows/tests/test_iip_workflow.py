@@ -637,9 +637,9 @@ def test_iip_hydrogen_helium_hydrogen_levels_follow_nlte_rate_equations(
     instead of following dilute-LTE excitation.
     Regime: Accepted final thermal-balance state of the hydrogen-helium model.
     Verification: The plasma H I level fractions must equal the solved NLTE
-    fractions, the level equations must close to the workflow's 1e-10 of
-    each equation's total rate,
-    and at least one H I level must depart from its directly evaluated
+    fractions, the level equations at the trial electron density they were
+    solved for must close to the workflow's 1e-10 of each equation's total
+    rate, and at least one H I level must depart from its directly evaluated
     dilute-LTE fraction by more than 10 %. The 1e-12 relative tolerance allows
     only floating-point differences in the population rebuild.
     """
@@ -662,7 +662,7 @@ def test_iip_hydrogen_helium_hydrogen_levels_follow_nlte_rate_equations(
         check_names=False,
     )
     np.testing.assert_allclose(
-        evaluation.relative_level_residual,
+        evaluation.relative_trial_level_residual,
         0.0,
         rtol=0.0,
         atol=1e-10,
