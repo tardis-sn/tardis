@@ -68,7 +68,7 @@ def thin_line_ray() -> ThinLineRay:
 
 
 def test_numba_transforms_thin_line_emission(
-    thin_line_ray: ThinLineRay,
+    ray: ThinLineRay,
 ) -> None:
     """Check the frame transformation of an isolated emission line.
 
@@ -90,7 +90,6 @@ def test_numba_transforms_thin_line_emission(
     c * t / nu_observer. The tolerance allows floating-point rounding in the
     per-ray intensity before impact-parameter quadrature.
     """
-    ray = thin_line_ray
     geometry = HomologousRadial1DGeometry(
         ray.inner_radius / ray.time_explosion,
         ray.outer_radius / ray.time_explosion,
@@ -139,7 +138,7 @@ def test_numba_transforms_thin_line_emission(
 @pytest.mark.skipif(
     not GPUs_available, reason="No GPU is available to test CUDA function"
 )
-def test_cuda_transforms_thin_line_emission(thin_line_ray: ThinLineRay) -> None:
+def test_cuda_transforms_thin_line_emission(ray: ThinLineRay) -> None:
     """Check the frame transformation in the CUDA ray kernel.
 
     Claim
@@ -156,7 +155,6 @@ def test_cuda_transforms_thin_line_emission(thin_line_ray: ThinLineRay) -> None:
     Compare the ray intensity with the independent packet result
     j_line * c * t / nu_observer. The tolerance allows floating-point rounding.
     """
-    ray = thin_line_ray
     n_impact_parameters = ray.impact_parameters.size
     mean_intensity = np.zeros_like(ray.line_source)
     tau = np.zeros((ray.line_frequencies.size, 1))

@@ -500,8 +500,8 @@ def numba_formal_integral(
                 for _ in range(max(nu_end_idx - line_idx, 0)):
                     doppler_factor = line_list_nu[line_idx] / nu
                     # calculate e-scattering optical depth to next resonance point
-                    intersection_end = time_explosion / C_INV * (
-                        1.0 - doppler_factor
+                    intersection_end = (
+                        time_explosion / C_INV * (1.0 - doppler_factor)
                     )
 
                     (
@@ -525,7 +525,14 @@ def numba_formal_integral(
                     intensities_nu[impact_parameter_idx] *= exp_tau_sobolev[
                         line_idx_offset
                     ]
-                    # Convert the comoving line source from ct / nu_line to ct / nu_lab.
+                    # att_S_ul is:
+                    # wave * (q_ul * e_dot_u) * time_explosion / (4 * np.pi).
+                    # Here wave is the rest wavelength of the transition, so
+                    # wave * time_explosion is c * t / nu_line.
+                    # In the ray loop, nu is the lab-frame ray frequency and
+                    # line_list_nu[line_idx] is the rest frequency of the line.
+                    # Thus we need to convert the line frequency from the
+                    # rest frame to the lab frame.
                     intensities_nu[impact_parameter_idx] += (
                         doppler_factor * att_S_ul[line_idx_offset]
                     )
