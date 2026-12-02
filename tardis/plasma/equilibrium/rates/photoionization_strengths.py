@@ -17,11 +17,26 @@ K_B = const.k_B.cgs
 
 
 class SpontaneousRecombinationCoeffSolver:
+    """Integrate spontaneous radiative recombination coefficients."""
+
     def __init__(
         self,
-        photoionization_cross_sections,
-    ):
+        photoionization_cross_sections: pd.DataFrame,
+        *,
+        retain_hydrogen_ground: bool = False,
+    ) -> None:
+        """Store cross sections and the optional physical H I ground channel.
+
+        Parameters
+        ----------
+        photoionization_cross_sections : pandas.DataFrame
+            Tabulated cross sections indexed by bound level.
+        retain_hydrogen_ground : bool, optional
+            Include spontaneous recombination to H I ground, before the
+            customer's effective Case B policy is applied.
+        """
         self.photoionization_cross_sections = photoionization_cross_sections
+        self.retain_hydrogen_ground = retain_hydrogen_ground
         self.nu = self.photoionization_cross_sections.nu.to_numpy() * u.Hz
 
         self.photoionization_block_references = np.pad(
@@ -113,7 +128,10 @@ class SpontaneousRecombinationCoeffSolver:
         )
 
         # Suppress the Lyman continuum only when the input contains it.
-        if (1, 0, 0) in spontaneous_recombination_rate_coeff_df.index:
+        if (
+            not self.retain_hydrogen_ground
+            and (1, 0, 0) in spontaneous_recombination_rate_coeff_df.index
+        ):
             spontaneous_recombination_rate_coeff_df.loc[(1, 0, 0)] = 0.0
 
         return spontaneous_recombination_rate_coeff_df

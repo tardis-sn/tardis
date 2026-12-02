@@ -5,6 +5,7 @@ import pandas as pd
 from tardis.plasma.electron_energy_distribution import (
     ThermalElectronEnergyDistribution,
 )
+from tardis.plasma.equilibrium.inputs import ContinuumCoefficientState
 from tardis.plasma.equilibrium.rates.photoionization_strengths import (
     AnalyticCorrectedPhotoionizationCoeffSolver,
     EstimatedPhotoionizationCoeffSolver,
@@ -156,6 +157,8 @@ class AnalyticPhotoionizationRateSolver:
 class EstimatedPhotoionizationRateSolver:
     """Solve fixed-estimator photoionization and recombination rates."""
 
+    precomputed_continuum_coefficients: ContinuumCoefficientState | None = None
+
     def __init__(
         self,
         photoionization_cross_sections,
@@ -194,6 +197,13 @@ class EstimatedPhotoionizationRateSolver:
         self, electron_temperature: u.Quantity
     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         """Solve fixed-estimator photoionization coefficients."""
+        if self.precomputed_continuum_coefficients is not None:
+            coefficients = self.precomputed_continuum_coefficients
+            return (
+                coefficients.photoionization,
+                coefficients.stimulated_recombination,
+                coefficients.spontaneous_recombination,
+            )
         if (
             self.estimators_continuum is None
             or self.time_simulation is None
@@ -275,22 +285,27 @@ class EstimatedPhotoionizationRateSolver:
             columns=columns,
         )
 
-        # Enforce Case B recombination for hydrogen (no ground state recombination)
-        if (1, 0, 0) in photoionization_coeff.index:
-            photoionization_coeff.loc[(1, 0, 0)] = 0.0
-        if (1, 0, 0) in stimulated_recombination_coeff.index:
-            stimulated_recombination_coeff.loc[(1, 0, 0)] = 0.0
+        # Legacy H handling applies only when the level solve did not supply
+        # its physical coefficients. Explicit Case B is applied by the matrix.
+        if self.precomputed_continuum_coefficients is None:
+            if (1, 0, 0) in photoionization_coeff.index:
+                photoionization_coeff.loc[(1, 0, 0)] = 0.0
+            if (1, 0, 0) in stimulated_recombination_coeff.index:
+                stimulated_recombination_coeff.loc[(1, 0, 0)] = 0.0
         spontaneous_recombination_coeff = pd.DataFrame(
             np.asarray(spontaneous_recombination_coeff),
             index=spontaneous_recombination_coeff.index,
             columns=columns,
         )
 
-        level_population_fraction = level_population / (
-            reindex_ion_population_to_level_population(
-                ion_population, level_population, next_higher=False
-            )
+        parent_population = reindex_ion_population_to_level_population(
+            ion_population, level_population, next_higher=False
         )
+        if self.precomputed_continuum_coefficients is not None:
+            parent_population = parent_population.mask(
+                parent_population == 0.0, 1.0
+            )
+        level_population_fraction = level_population / parent_population
         photoionization_rate = (
             photoionization_coeff
             * (level_population_fraction.loc[photoionization_coeff.index])

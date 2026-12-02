@@ -21,15 +21,23 @@ class BoundFreeThermalRates:
     Class to solve the bound-free heating and cooling rates.
     """
 
-    def __init__(self, photoionization_cross_sections: pd.DataFrame) -> None:
+    def __init__(
+        self,
+        photoionization_cross_sections: pd.DataFrame,
+        *,
+        retain_hydrogen_ground: bool = False,
+    ) -> None:
         """Initialize the solver.
 
         Parameters
         ----------
         photoionization_cross_sections : pd.DataFrame
             Photoionization cross section data.
+        retain_hydrogen_ground : bool, optional
+            Include physical H I ground-state recombination before Case B.
         """
         self.photoionization_cross_sections = photoionization_cross_sections
+        self.retain_hydrogen_ground = retain_hydrogen_ground
         self.nu = photoionization_cross_sections.nu.to_numpy()
         self.photoionization_block_references = np.pad(
             self.photoionization_cross_sections.nu.groupby(level=[0, 1, 2])
@@ -206,7 +214,10 @@ class BoundFreeThermalRates:
 
         # optically thick Lymann ground state handling, see Lucy 2003
         hydrogen_ground_state = (1, 0, 0)
-        if hydrogen_ground_state in integrated_cooling_coefficient.index:
+        if (
+            not self.retain_hydrogen_ground
+            and hydrogen_ground_state in integrated_cooling_coefficient.index
+        ):
             integrated_cooling_coefficient.loc[hydrogen_ground_state] = 0.0
 
         atomic_numbers = integrated_cooling_coefficient.index.get_level_values(

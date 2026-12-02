@@ -32,6 +32,23 @@ class FakeSpencerFanoSolver:
     ) -> None:
         del Z, ion_stage, n_ion, temperature
 
+    def add_excitation(
+        self,
+        Z: int,
+        ion_stage: int,
+        levelnumberdensity: float,
+        xs_vec: np.ndarray,
+        epsilon_trans_ev: float,
+        transitionkey: tuple[int, int],
+    ) -> None:
+        self.excitationlists.setdefault((Z, ion_stage), {})[transitionkey] = (
+            levelnumberdensity,
+            xs_vec,
+            epsilon_trans_ev,
+        )
+
+    engrid = np.array([1.0, 10.0, 20.0])
+
     def solve(
         self, depositionratedensity_ev: float, override_n_e: float
     ) -> None:
@@ -167,3 +184,48 @@ def test_trace_ion_cutoff_preserves_required_helium_stages() -> None:
         assert (2, 2) in added_stages
         assert (8, 1) in added_stages
         assert (6, 1) not in added_stages
+
+
+def test_hydrogen_fixed_rates_use_tardis_levels_and_one_deposition_factor() -> (
+    None
+):
+    """Export both hydrogen rates even when H I lies below the pruning cutoff."""
+    plasma_input = make_input(np.array([3.0, 0.0]) * u.eV / u.s / u.cm**3)
+    plasma_input.ion_number_density.loc[(1, 0), :] = [1.0, 1.0]
+    levels = pd.DataFrame(
+        [[0.75, 0.5], [0.25, 0.5]],
+        index=pd.MultiIndex.from_tuples([(1, 0, 0), (1, 0, 7)]),
+        columns=plasma_input.ion_number_density.columns,
+    )
+    lines = pd.DataFrame(
+        {"energy_ev": [12.0], "f_lu": [0.4]},
+        index=pd.MultiIndex.from_tuples([(0, 7)]),
+    )
+    solver = FakeSpencerFanoSolver()
+    result = PynonthermalHeliumSolver(
+        solver_factory=lambda **kwargs: solver,
+        minimum_ion_number_fraction=1e-6,
+    ).solve(
+        NonthermalPlasmaInput(
+            plasma_input.deposition_rate_density,
+            plasma_input.electron_number_density,
+            plasma_input.electron_temperature,
+            plasma_input.ion_number_density,
+            levels,
+            lines,
+        )
+    )
+    assert (1, 1, 1.0) in solver.added_ions
+    population, cross_section, energy = solver.excitationlists[(1, 1)][(0, 7)]
+    assert population == 0.75
+    assert energy == 12.0
+    npt.assert_array_equal(cross_section[:2], 0.0)
+    assert cross_section[2] > 0.0
+    npt.assert_allclose(
+        result.fixed_rates.bound_bound_rates.loc[(1, 0, 0, 0, 0, 7)],
+        [6.0, 0.0],
+        rtol=1e-15,
+    )
+    npt.assert_array_equal(
+        result.fixed_rates.ionization_rates.loc[(1, 0, 0, 1)], [2.0, 0.0]
+    )

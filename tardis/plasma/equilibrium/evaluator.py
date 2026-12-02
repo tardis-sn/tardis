@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import logging
 from collections.abc import Collection, Hashable, Mapping
-from copy import deepcopy
-from dataclasses import dataclass
+from copy import copy, deepcopy
+from dataclasses import dataclass, replace
 from time import perf_counter
 
 import astropy.units as u
@@ -111,6 +113,9 @@ class PlasmaEquilibriumEvaluation:
     thermal_budget: pd.DataFrame | None = None
     relative_level_residual: pd.DataFrame | None = None
     absolute_level_budget: pd.DataFrame | None = None
+    species_absolute_level_budgets: (
+        Mapping[tuple[int, int], pd.DataFrame] | None
+    ) = None
 
 
 def calculate_lte_populations(
@@ -379,6 +384,8 @@ class PlasmaEquilibriumEvaluator:
     dependency remains visible at construction and evaluation call sites.
     """
 
+    _is_additional_level_context = False
+
     def __init__(
         self,
         photoionization_cross_sections: pd.DataFrame,
@@ -409,6 +416,11 @@ class PlasmaEquilibriumEvaluator:
         level_residual_tolerance: float = 1.0e-8,
         dilute_radiation: DiluteRadiationInputs | None = None,
         absolute_level_population_tolerance: float = 0.0,
+        additional_species_shell_densities: Mapping[
+            tuple[int, int], tuple[ShellNumberDensity, ...]
+        ]
+        | None = None,
+        retain_hydrogen_ground: bool = False,
     ) -> None:
         """Construct an evaluator from fixed scientific inputs.
 
@@ -491,6 +503,13 @@ class PlasmaEquilibriumEvaluator:
             turnover over ``time_explosion`` is below this density and their
             noncancelled line optical depths are below the relative tolerance.
             Zero disables this criterion. Raw relative residuals are retained.
+        additional_species_shell_densities : mapping, optional
+            Additional explicit ions with independent reduced level geometry
+            in the same shells. These levels enter the same charge solve.
+            The adjacent-ion reduction supports one explicit ion per element.
+        retain_hydrogen_ground : bool, optional
+            Use physical H I ground continuum coefficients, before applying
+            the caller's explicit Case B policy.
         """
         self.photoionization_cross_sections = photoionization_cross_sections
         self.last_level_snapshot: LevelClosureSnapshot | None = None
@@ -529,6 +548,7 @@ class PlasmaEquilibriumEvaluator:
                     volume,
                 )
             )
+            self.estimated_photoionization_rate_solver.spontaneous_recombination_rate_coeff_solver.retain_hydrogen_ground = retain_hydrogen_ground
         elif radiation_field is not None:
             self.analytic_photoionization_rate_solver = (
                 AnalyticPhotoionizationCoeffSolver(
@@ -537,7 +557,8 @@ class PlasmaEquilibriumEvaluator:
             )
             self.spontaneous_recombination_rate_solver = (
                 SpontaneousRecombinationCoeffSolver(
-                    photoionization_cross_sections
+                    photoionization_cross_sections,
+                    retain_hydrogen_ground=retain_hydrogen_ground,
                 )
             )
         else:
@@ -569,7 +590,11 @@ class PlasmaEquilibriumEvaluator:
         )
         self.reference_electron_temperature = reference_electron_temperature
         self.fixed_rates = fixed_rates
-        self.case_b_species = case_b_species
+        self.case_b_species = (
+            ()
+            if additional_species_shell_densities and case_b_species is None
+            else case_b_species
+        )
         self.time_explosion = time_explosion
         self.background_level_population_fraction = (
             None
@@ -589,6 +614,46 @@ class PlasmaEquilibriumEvaluator:
         self._level_solution_cache_columns = (
             self.elemental_number_density.columns
         )
+        if additional_species_shell_densities:
+            species_set = (
+                equilibrium_species,
+                *additional_species_shell_densities,
+            )
+            if ion_population_solver is None or len(
+                {z for z, _ in species_set}
+            ) != len(species_set):
+                raise ValueError(
+                    "Coupled explicit levels need a common ion solver and at most one explicit ion per element."
+                )
+            if isinstance(
+                ion_population_solver, IonPopulationSolver
+            ) and isinstance(
+                ion_population_solver.rate_matrix_solver, AnalyticIonRateMatrix
+            ):
+                raise ValueError(
+                    "Coupled explicit levels require the shared-coefficient charge matrix, "
+                    "not the legacy LTE-weighted analytic ion matrix."
+                )
+        self._additional_level_contexts: dict[
+            tuple[int, int], PlasmaEquilibriumEvaluator
+        ] = {}
+        # Share fixed coefficient owners and arrays; each context owns its
+        # species geometry and level warm-start cache, not a charge solve.
+        for species, geometry in (
+            additional_species_shell_densities or {}
+        ).items():
+            context = copy(self)
+            context.equilibrium_species = species
+            context.shell_number_densities = geometry
+            context._level_solution_cache = {}
+            context._level_solution_cache_species = species
+            context._additional_level_contexts = {}
+            context._is_additional_level_context = True
+            self._additional_level_contexts[species] = context
+        self.equilibrium_species_set = (
+            self.equilibrium_species,
+            *self._additional_level_contexts,
+        )
 
     @property
     def case_b_species(self) -> frozenset[tuple[int, int]]:
@@ -600,6 +665,8 @@ class PlasmaEquilibriumEvaluator:
         self, species: Collection[tuple[int, int]] | None
     ) -> None:
         """Configure a shared explicit policy, or restore legacy defaults."""
+        if species is None and getattr(self, "_additional_level_contexts", {}):
+            species = ()
         self._case_b_policy_configured = species is not None
         self._case_b_species = frozenset(
             ((1, 0),) if species is None else species
@@ -717,12 +784,7 @@ class PlasmaEquilibriumEvaluator:
             level_boltzmann_factor,
             partition_function,
         )
-        species_saha_factor = level_to_continuum_saha_factor.loc[
-            self.equilibrium_species
-        ]
         shell_index = self.elemental_number_density.columns
-        species_index = species_saha_factor.index
-        species_saha_factor.columns = shell_index
         level_to_continuum_saha_factor.columns = shell_index
         collisional_ionization_rate_coefficient = collisional_ionization.copy()
         collisional_ionization_rate_coefficient.columns = shell_index
@@ -746,28 +808,47 @@ class PlasmaEquilibriumEvaluator:
             spontaneous_recombination.copy(deep=True),
             collisional_ionization.copy(deep=True),
         )
-        rate_frames = []
-        for frame in (
-            photoionization,
-            stimulated_recombination,
-            spontaneous_recombination,
-            collisional_ionization,
-        ):
-            species_frame = frame.loc[self.equilibrium_species].reindex(
-                index=species_index
-            )
-            rate_frames.append(species_frame)
+        return (
+            self._select_species_continuum_rates(
+                coefficient_state, level_to_continuum_saha_factor
+            ),
+            level_to_continuum_saha_factor,
+            collisional_ionization_rate_coefficient,
+            thermal_saha_factor,
+            coefficient_state,
+            partition_function,
+            level_boltzmann_factor,
+        )
+
+    def _select_species_continuum_rates(
+        self,
+        coefficient_state: ContinuumCoefficientState,
+        level_to_continuum_saha_factor: pd.DataFrame,
+    ) -> tuple[ContinuumRateCoefficients, ...]:
+        """Prepare shell-local coefficients for this bound species."""
+        species_index = self._equilibrium_species_index()
+        species_saha_factor = level_to_continuum_saha_factor.reindex(
+            species_index
+        )
         (
             photoionization,
             stimulated_recombination,
             spontaneous_recombination,
             collisional_ionization,
-        ) = rate_frames
+        ) = (
+            frame.reindex(species_index, fill_value=0.0)
+            for frame in (
+                coefficient_state.photoionization,
+                coefficient_state.stimulated_recombination,
+                coefficient_state.spontaneous_recombination,
+                coefficient_state.collisional_ionization,
+            )
+        )
         spontaneous_recombination *= species_saha_factor
         stimulated_recombination *= species_saha_factor
         collisional_recombination = collisional_ionization * species_saha_factor
 
-        continuum_rate_coefficients_per_shell = tuple(
+        return tuple(
             ContinuumRateCoefficients(
                 photoionization.iloc[:, shell_idx].to_numpy(dtype=np.float64),
                 collisional_ionization.iloc[:, shell_idx].to_numpy(
@@ -783,17 +864,7 @@ class PlasmaEquilibriumEvaluator:
                     dtype=np.float64
                 ),
             )
-            for shell_idx in range(len(shell_index))
-        )
-
-        return (
-            continuum_rate_coefficients_per_shell,
-            level_to_continuum_saha_factor,
-            collisional_ionization_rate_coefficient,
-            thermal_saha_factor,
-            coefficient_state,
-            partition_function,
-            level_boltzmann_factor,
+            for shell_idx in range(len(self.elemental_number_density.columns))
         )
 
     def _calculate_level_equation_rates(
@@ -1417,6 +1488,12 @@ class PlasmaEquilibriumEvaluator:
                 ),
             )
         )
+        species_index = self._equilibrium_species_index()
+        selected_seed = (
+            level_seed.loc[species_index]
+            if isinstance(level_seed.index, pd.MultiIndex)
+            else None
+        )
         for shell_idx, (
             continuum_rates,
             population_geometry,
@@ -1429,12 +1506,31 @@ class PlasmaEquilibriumEvaluator:
                 strict=True,
             )
         ):
-            if len(level_seed) == len(self.level_population_index):
+            if selected_seed is not None:
+                seed = selected_seed.iloc[:, shell_idx].to_numpy(dtype=float)
+            elif len(level_seed) == len(self.level_population_index):
                 seed = level_seed.iloc[
                     population_geometry.species_level_positions, shell_idx
                 ].to_numpy(dtype=float)
             else:
                 seed = level_seed.iloc[:, shell_idx].to_numpy(dtype=float)
+            if self._is_additional_level_context:
+                if seed.sum() == 0.0:
+                    seed = np.zeros_like(seed)
+                    seed[0] = 1.0
+                if (
+                    self.elemental_number_density.loc[
+                        self.equilibrium_species[0]
+                    ].iloc[shell_idx]
+                    == 0.0
+                ):
+                    fractions.append(seed / seed.sum())
+                    ionized_to_neutral_ratios.append(0.0)
+                    trial_escape_probabilities.append(
+                        np.ones(len(sobolev_inputs.line_index))
+                    )
+                    trial_residuals.append(np.zeros_like(seed))
+                    continue
             seed = seed / seed.sum()
             shell_result = self._calculate_level_solution(
                 shell_idx,
@@ -1451,7 +1547,6 @@ class PlasmaEquilibriumEvaluator:
             trial_escape_probabilities.append(shell_result[2])
             trial_residuals.append(shell_result[3])
 
-        species_index = self._equilibrium_species_index()
         columns = self.elemental_number_density.columns
         return SolvedLevelState(
             tuple(fractions),
@@ -1480,6 +1575,9 @@ class PlasmaEquilibriumEvaluator:
         thermal_state: IntermediateThermalState,
         trial_electron_distribution: ThermalElectronEnergyDistribution,
         ion_population_arguments: dict[str, object],
+        coupled_level_states: tuple[
+            tuple[PlasmaEquilibriumEvaluator, SolvedLevelState], ...
+        ] = (),
     ) -> tuple[pd.DataFrame | None, pd.Series | None]:
         """Solve optional charge conservation from the trial level state."""
         if self.ion_population_solver is None:
@@ -1498,16 +1596,24 @@ class PlasmaEquilibriumEvaluator:
             )
 
         estimated_levels = state.full_population.copy(deep=True)
-        for shell_idx, shell_number_density in enumerate(
-            self.shell_number_densities
+        if coupled_level_states and isinstance(
+            self.ion_population_solver, IonPopulationSolver
         ):
-            temporary_ion = shell_number_density.species_number_density / (
-                1.0 + state.ionized_to_neutral_ratios[shell_idx]
-            )
-            positions = shell_number_density.species_level_positions
-            estimated_levels.iloc[positions, shell_idx] = (
-                temporary_ion * state.fractions[shell_idx]
-            )
+            if isinstance(
+                self.ion_population_solver.rate_matrix_solver,
+                EstimatedIonRateMatrix,
+            ):
+                self.ion_population_solver.rate_matrix_solver.radiative_ionization_rate_solver.precomputed_continuum_coefficients = thermal_state.continuum_coefficients
+        for context, selected in ((self, state), *coupled_level_states):
+            for shell_idx, geometry in enumerate(
+                context.shell_number_densities
+            ):
+                temporary_ion = geometry.species_number_density / (
+                    1.0 + selected.ionized_to_neutral_ratios[shell_idx]
+                )
+                estimated_levels.iloc[
+                    geometry.species_level_positions, shell_idx
+                ] = temporary_ion * selected.fractions[shell_idx]
         trial_density = pd.Series(
             trial_electron_distribution.number_density.to_value("cm^-3"),
             index=self.elemental_number_density.columns,
@@ -1703,6 +1809,14 @@ class PlasmaEquilibriumEvaluator:
                 strict=True,
             )
         ):
+            if self._is_additional_level_context and (
+                self.elemental_number_density.loc[
+                    self.equilibrium_species[0]
+                ].iloc[shell_idx]
+                == 0.0
+            ):
+                residuals.append(np.zeros_like(state.fractions[shell_idx]))
+                continue
             fractions = state.fractions[shell_idx]
             continuum_population_ratio = None
             if normalize_residual:
@@ -2167,38 +2281,48 @@ class PlasmaEquilibriumEvaluator:
             Reconstructed levels, ions, opacities and physical residuals.
         """
         ions = previous_evaluation.ion_population
-        species = self.equilibrium_species
-        upper_species = (species[0], species[1] + 1)
-        geometries = []
-        for shell_idx, geometry in enumerate(self.shell_number_densities):
-            if ions is None:
-                neutral_density = (
-                    previous_evaluation.absolute_level_population.loc[
-                        previous_evaluation.normalized_population.index
-                    ]
-                    .iloc[:, shell_idx]
-                    .sum()
+        for context in (
+            self,
+            *getattr(self, "_additional_level_contexts", {}).values(),
+        ):
+            species = context.equilibrium_species
+            upper_species = (species[0], species[1] + 1)
+            geometries = []
+            for shell_idx, geometry in enumerate(
+                context.shell_number_densities
+            ):
+                if ions is None:
+                    neutral_density = (
+                        previous_evaluation.absolute_level_population.loc[
+                            previous_evaluation.normalized_population.index
+                        ]
+                        .iloc[:, shell_idx]
+                        .sum()
+                    )
+                    species_density = neutral_density * (
+                        1.0
+                        + previous_evaluation.diagnostic_ion_ratio.iloc[
+                            shell_idx
+                        ]
+                    )
+                else:
+                    # The eliminated continuum describes only this adjacent pair.
+                    # Higher stages (e.g. He III) must not inflate neutral opacity.
+                    species_density = float(
+                        ions.loc[[species, upper_species]]
+                        .iloc[:, shell_idx]
+                        .sum()
+                    )
+                geometries.append(
+                    ShellNumberDensity(
+                        float(species_density),
+                        previous_evaluation.absolute_level_population.iloc[
+                            :, shell_idx
+                        ].to_numpy(dtype=np.float64, copy=True),
+                        geometry.species_level_positions,
+                    )
                 )
-                species_density = neutral_density * (
-                    1.0
-                    + previous_evaluation.diagnostic_ion_ratio.iloc[shell_idx]
-                )
-            else:
-                # The eliminated continuum describes only this adjacent pair.
-                # Higher stages (e.g. He III) must not inflate neutral opacity.
-                species_density = float(
-                    ions.loc[[species, upper_species]].iloc[:, shell_idx].sum()
-                )
-            geometries.append(
-                ShellNumberDensity(
-                    float(species_density),
-                    previous_evaluation.absolute_level_population.iloc[
-                        :, shell_idx
-                    ].to_numpy(dtype=np.float64, copy=True),
-                    geometry.species_level_positions,
-                )
-            )
-        self.shell_number_densities = tuple(geometries)
+            context.shell_number_densities = tuple(geometries)
         if ions is not None:
             self.ion_population_arguments = {
                 **self.ion_population_arguments,
@@ -2275,6 +2399,24 @@ class PlasmaEquilibriumEvaluator:
         level_state = self._solve_levels(
             trial_density, electron_temperature, level_seed, thermal_state
         )
+        level_contexts = []
+        for context in self._additional_level_contexts.values():
+            context.case_b_species = self.case_b_species
+            context.absolute_level_population_tolerance = (
+                self.absolute_level_population_tolerance
+            )
+            context.level_residual_tolerance = self.level_residual_tolerance
+            context_thermal = replace(
+                thermal_state,
+                continuum_rate_coefficients=context._select_species_continuum_rates(
+                    thermal_state.continuum_coefficients,
+                    thermal_state.level_to_continuum_saha_factor,
+                ),
+            )
+            context_state = context._solve_levels(
+                trial_density, electron_temperature, level_seed, context_thermal
+            )
+            level_contexts.append((context, context_state, context_thermal))
         logger.debug(
             "Plasma equilibrium evaluator call %d finished level populations "
             "in %.3f s.",
@@ -2287,6 +2429,7 @@ class PlasmaEquilibriumEvaluator:
             thermal_state,
             trial_electron_distribution,
             self.ion_population_arguments,
+            tuple((context, state) for context, state, _ in level_contexts),
         )
         logger.debug(
             "Plasma equilibrium evaluator call %d finished ion populations "
@@ -2312,6 +2455,13 @@ class PlasmaEquilibriumEvaluator:
         absolute_levels = self._build_absolute_levels(
             level_state, ion_population
         )
+        for context, state, _ in level_contexts:
+            absolute_levels.loc[state.species_index] = (
+                state.normalized_population.multiply(
+                    ion_population.loc[context.equilibrium_species],
+                    axis=1,
+                )
+            )
         lte_ion_population, lte_level_population = calculate_lte_populations(
             thermal_state.lte_ionization_factor,
             thermal_state.thermal_partition_function,
@@ -2390,6 +2540,70 @@ class PlasmaEquilibriumEvaluator:
             thermal_state,
             final_escape_probabilities,
         )
+        normalized_population = level_state.normalized_population
+        trial_escape_probability = level_state.trial_escape_probability
+        trial_level_residual = level_state.trial_level_residual
+        species_budgets = None
+        if level_contexts:
+            normalized_populations = [normalized_population]
+            trial_level_residuals = [trial_level_residual]
+            final_residuals = [final_residual]
+            relative_level_residuals = [relative_level_residual]
+            trial_escape_probability = trial_escape_probability.copy()
+            species_budgets = {}
+            if absolute_level_budget is not None:
+                species_budgets[self.equilibrium_species] = (
+                    absolute_level_budget
+                )
+            absolute_level_budget = None
+            for context, state, context_thermal in level_contexts:
+                normalized_populations.append(state.normalized_population)
+                trial_level_residuals.append(state.trial_level_residual)
+                line_mask = trial_escape_probability.index.droplevel(
+                    ["level_number_lower", "level_number_upper"]
+                ).isin([context.equilibrium_species])
+                trial_escape_probability.loc[line_mask] = (
+                    state.trial_escape_probability.loc[line_mask]
+                )
+                final_residuals.append(
+                    context._calculate_final_residual(
+                        final_density,
+                        electron_temperature,
+                        absolute_levels,
+                        state,
+                        context_thermal,
+                    )
+                )
+                relative_level_residuals.append(
+                    context._calculate_final_residual(
+                        final_density,
+                        electron_temperature,
+                        absolute_levels,
+                        state,
+                        context_thermal,
+                        normalize_residual=True,
+                        ion_population=ion_population,
+                    )
+                )
+                budget = context._calculate_absolute_level_budget(
+                    final_density,
+                    electron_temperature,
+                    absolute_levels,
+                    ion_population,
+                    state,
+                    context_thermal,
+                    final_escape_probabilities,
+                )
+                if budget is not None:
+                    species_budgets[context.equilibrium_species] = budget
+            normalized_population = pd.concat(
+                normalized_populations
+            ).sort_index()
+            trial_level_residual = pd.concat(trial_level_residuals).sort_index()
+            final_residual = pd.concat(final_residuals).sort_index()
+            relative_level_residual = pd.concat(
+                relative_level_residuals
+            ).sort_index()
         logger.debug(
             "Plasma equilibrium evaluator call %d finished final level "
             "residual in %.3f s.",
@@ -2406,13 +2620,13 @@ class PlasmaEquilibriumEvaluator:
 
         evaluation = PlasmaEquilibriumEvaluation(
             trial_density,
-            level_state.normalized_population,
+            normalized_population,
             pd.Series(
                 level_state.ionized_to_neutral_ratios,
                 index=trial_density.index,
             ),
-            level_state.trial_escape_probability,
-            level_state.trial_level_residual,
+            trial_escape_probability,
+            trial_level_residual,
             solved_density,
             absolute_levels,
             ion_population,
@@ -2435,6 +2649,7 @@ class PlasmaEquilibriumEvaluator:
             thermal_budget,
             relative_level_residual,
             absolute_level_budget,
+            species_budgets,
         )
         self.last_level_snapshot = LevelClosureSnapshot(
             evaluation,

@@ -63,10 +63,15 @@ def diagnose_level_closure(
         )
     evaluation = snapshot.evaluation
     shell_idx = evaluation.normalized_population.columns.get_loc(shell)
-    species_index = evaluation.normalized_population.index
-    fractions = evaluation.normalized_population.iloc[:, shell_idx].to_numpy(
-        copy=True
-    )
+    population = evaluation.normalized_population
+    if len(getattr(evaluator, "equilibrium_species_set", ())) > 1:
+        population = population.loc[
+            population.index.droplevel("level_number").isin(
+                [evaluator.equilibrium_species]
+            )
+        ]
+    species_index = population.index
+    fractions = population.iloc[:, shell_idx].to_numpy(copy=True)
     absolute = evaluation.absolute_level_population.iloc[:, shell_idx].to_numpy(
         copy=True
     )
@@ -299,6 +304,8 @@ def diagnose_level_closure(
         )
     stages = pd.DataFrame(summaries).set_index("stage")
     reported = evaluation.relative_level_residual
+    if reported is not None:
+        reported = reported.loc[species_index]
     agrees = reported is not None and np.allclose(
         level_frames["terminal"]["relative_residual"],
         reported[shell],

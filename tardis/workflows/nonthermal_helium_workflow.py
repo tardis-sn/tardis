@@ -71,6 +71,7 @@ from tardis.plasma.equilibrium.thermal_balance import ThermalBalanceSolver
 from tardis.plasma.nonthermal.pynonthermal_solver import (
     NonthermalPlasmaInput,
     NonthermalPlasmaState,
+    PynonthermalHeliumSolver,
 )
 from tardis.plasma.radiation_field import DilutePlanckianRadiationField
 from tardis.transport.montecarlo.configuration import montecarlo_globals
@@ -132,6 +133,8 @@ class OpticalWorkflow(Protocol):
 
     plasma_solver: OpticalPlasma
     simulation_state: OpticalSimulationState
+    include_hydrogen: bool
+    hydrogen_transitions: pd.DataFrame | None
 
     def run(self) -> None:
         """Run the optical Monte Carlo iteration."""
@@ -705,6 +708,13 @@ class NonthermalHeliumPlasmaSolver:
             candidate_he.loc[1] / candidate_he.sum()
             - current_he.loc[1] / current_he.sum()
         )
+        ion_fraction_columns = ["he_ii_fraction"]
+        if (1, 0) in getattr(evaluator, "equilibrium_species_set", ()):
+            report["h_ii_fraction"] = (
+                self._ion_stage_fraction(candidate.ion_number_density, 1, 1)
+                - self._ion_stage_fraction(current.ion_number_density, 1, 1)
+            ).abs()
+            ion_fraction_columns.append("h_ii_fraction")
         old_levels, new_levels = (
             current.level_number_density,
             candidate.level_number_density,
@@ -765,7 +775,7 @@ class NonthermalHeliumPlasmaSolver:
             [
                 "electron_density",
                 "electron_temperature",
-                "he_ii_fraction",
+                *ion_fraction_columns,
                 "nonthermal_rates",
             ]
         ]
@@ -932,16 +942,30 @@ class NonthermalHeliumPlasmaSolver:
         }
 
     @staticmethod
+    def _ion_stage_fraction(
+        population: pd.DataFrame, atomic_number: int, ion_number: int
+    ) -> pd.Series:
+        """Return a stage's fraction of its element; absent elements give zero."""
+        element = population.loc[atomic_number]
+        total = element.sum()
+        return element.loc[ion_number] / total.mask(total == 0.0, 1.0)
+
+    @staticmethod
     def _rate_change(
         candidate: FixedRateState,
         previous: FixedRateState | None,
         include_heating: bool = True,
+        include_excitation: bool = False,
     ) -> float:
-        """Return the largest ionization change, optionally including heating."""
+        """Return the largest fixed rate change, optionally including heating."""
         if previous is None:
             return np.inf
         changes = []
         for candidate_rate, previous_rate in (
+            (
+                candidate.bound_bound_rates if include_excitation else None,
+                previous.bound_bound_rates if include_excitation else None,
+            ),
             (candidate.ionization_rates, previous.ionization_rates),
             (
                 candidate.heating_rate_density if include_heating else None,
@@ -952,6 +976,16 @@ class NonthermalHeliumPlasmaSolver:
                 continue
             if candidate_rate is None or previous_rate is None:
                 return np.inf
+            if isinstance(candidate_rate, pd.DataFrame) and include_excitation:
+                rate_index = candidate_rate.index.union(
+                    previous_rate.index, sort=False
+                )
+                candidate_rate = candidate_rate.reindex(
+                    rate_index, fill_value=0.0
+                )
+                previous_rate = previous_rate.reindex(
+                    rate_index, fill_value=0.0
+                )
             changes.append(
                 NonthermalHeliumPlasmaSolver._maximum_relative_change(
                     candidate_rate,
@@ -1010,6 +1044,14 @@ class NonthermalHeliumPlasmaSolver:
         """
         if self.deposition_state is None:
             raise RuntimeError("High-energy deposition has not been prepared.")
+        include_hydrogen = getattr(optical_workflow, "include_hydrogen", False)
+        if include_hydrogen and (
+            self.evaluator_factory is not None
+            or not isinstance(self.nonthermal_solver, PynonthermalHeliumSolver)
+        ):
+            raise ValueError(
+                "Explicit hydrogen needs the native evaluator and the PynonthermalHeliumSolver adapter."
+            )
         self.last_convergence_history = pd.DataFrame()
         self.last_iteration_diagnostics = pd.DataFrame()
         self.last_zero_target_levels = pd.DataFrame()
@@ -1110,6 +1152,16 @@ class NonthermalHeliumPlasmaSolver:
                     selected.electron_density / u.cm**3,
                     selected.electron_temperature * u.K,
                     selected.ion_number_density,
+                    level_number_density=(
+                        selected.level_number_density
+                        if include_hydrogen
+                        else None
+                    ),
+                    hydrogen_transitions=(
+                        optical_workflow.hydrogen_transitions
+                        if include_hydrogen
+                        else None
+                    ),
                 )
             )
             degradation_time = perf_counter() - degradation_start
@@ -1141,12 +1193,17 @@ class NonthermalHeliumPlasmaSolver:
                 evaluator.absolute_level_population_tolerance = (
                     self.settings.absolute_population_tolerance
                 )
-            he_i_level_seed = selected.level_number_density.loc[(2, 0)].copy(
-                deep=True
-            )
-            level_seed = he_i_level_seed.divide(
-                he_i_level_seed.sum(axis=0), axis="columns"
-            )
+            if include_hydrogen:
+                level_seed = selected.level_number_density.loc[
+                    selected.level_number_density.index.droplevel(
+                        "level_number"
+                    ).isin(evaluator.equilibrium_species_set)
+                ]
+            else:
+                he_i_level_seed = selected.level_number_density.loc[(2, 0)]
+                level_seed = he_i_level_seed.divide(
+                    he_i_level_seed.sum(axis=0), axis="columns"
+                )
             if not np.isfinite(level_seed.to_numpy(dtype=float)).all():
                 raise ValueError(
                     "He I level populations cannot provide a normalized "
@@ -1404,10 +1461,24 @@ class NonthermalHeliumPlasmaSolver:
                     np.abs(candidate_he_ii_fraction - current_he_ii_fraction)
                 )
             )
+            h_ii_fraction_change = 0.0
+            if include_hydrogen:
+                candidate_h_ii_fraction = self._ion_stage_fraction(
+                    candidate.ion_number_density, 1, 1
+                )
+                current_h_ii_fraction = self._ion_stage_fraction(
+                    current.ion_number_density, 1, 1
+                )
+                h_ii_fraction_change = float(
+                    (candidate_h_ii_fraction - current_h_ii_fraction)
+                    .abs()
+                    .max()
+                )
             nonthermal_change = self._rate_change(
                 nonthermal_state.fixed_rates,
                 previous_fixed_rates,
                 include_heating=temperature_ratio is None,
+                include_excitation=include_hydrogen,
             )
             if skip_shells:
                 nonthermal_change = float(
@@ -1417,6 +1488,7 @@ class NonthermalHeliumPlasmaSolver:
                 density_change,
                 temperature_change,
                 he_ii_fraction_change,
+                h_ii_fraction_change,
                 nonthermal_change,
             )
             current_levels = current.level_number_density.to_numpy(dtype=float)
@@ -1496,6 +1568,11 @@ class NonthermalHeliumPlasmaSolver:
                     "electron_density": density_change,
                     "electron_temperature": temperature_change,
                     "he_ii_fraction": he_ii_fraction_change,
+                    **(
+                        {"h_ii_fraction": h_ii_fraction_change}
+                        if include_hydrogen
+                        else {}
+                    ),
                     "level_population": level_change,
                     "nonthermal_rates": nonthermal_change,
                     "maximum_change": maximum_change,
@@ -1556,6 +1633,13 @@ class NonthermalHeliumPlasmaSolver:
                     level_scaled_change,
                 ),
             }
+            if include_hydrogen:
+                comparisons["h_ii_fraction"] = (
+                    candidate_h_ii_fraction,
+                    current_h_ii_fraction,
+                    None,
+                    "dimensionless",
+                )
             if previous_fixed_rates is not None:
                 for name, new_rate, old_rate, unit in (
                     (
@@ -1794,6 +1878,8 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
         csvy: bool = False,
         continuum_interaction_species: Collection[str] = ("He I", "He II"),
         case_b_species: Collection[tuple[int, int]] = (),
+        *,
+        include_hydrogen: bool = False,
     ) -> None:
         """Initialize continuum transport and helium equilibrium.
 
@@ -1824,6 +1910,9 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
         case_b_species : collection of tuple[int, int], optional
             Species for which direct ground-state recombination is suppressed.
             The default is Case A for helium.
+        include_hydrogen : bool, optional
+            Include H I in continuum transport, the explicit level/ion
+            equilibrium and the native nonthermal rate export when present.
         """
         super().__init__(
             configuration,
@@ -1852,12 +1941,22 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
                 self.atom_data.atom_data.mass
             )
         )
+        self.include_hydrogen = bool(
+            include_hydrogen
+            and 1 in elemental_number_density.index
+            and (elemental_number_density.loc[1] > 0.0).any()
+        )
         factory = PlasmaSolverFactory(self.atom_data, configuration)
         factory.helium_treatment = "none"
         factory.line_interaction_type = "macroatom"
         factory.continuum_interaction_species = list(
             continuum_interaction_species
         )
+        if (
+            self.include_hydrogen
+            and "H I" not in factory.continuum_interaction_species
+        ):
+            factory.continuum_interaction_species.append("H I")
         factory.prepare_factory(
             self.simulation_state.abundance.index,
             "tardis.plasma.properties.property_collections",
@@ -1876,6 +1975,55 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
             "ion_number_density",
             "level_number_density",
         )
+        self.hydrogen_transitions: pd.DataFrame | None = None
+        if self.include_hydrogen:
+            plasma = self.plasma_solver
+            try:
+                hydrogen_lines = plasma.lines.xs(
+                    (1, 0), level=["atomic_number", "ion_number"]
+                )
+            except KeyError as error:
+                raise ValueError(
+                    "Explicit hydrogen requires H I line data."
+                ) from error
+            if (1, 0) not in plasma.level2continuum_idx.index.droplevel(
+                "level_number"
+            ):
+                raise ValueError(
+                    "Explicit hydrogen requires H I continuum cross sections."
+                )
+            line_strength = hydrogen_lines.f_lu.groupby(level=[0, 1]).sum()
+            hydrogen_energies = self.atom_data.levels.energy.loc[(1, 0)]
+            energy = (
+                hydrogen_energies.loc[
+                    line_strength.index.get_level_values(1)
+                ].to_numpy()
+                - hydrogen_energies.loc[
+                    line_strength.index.get_level_values(0)
+                ].to_numpy()
+            )
+            self.hydrogen_transitions = pd.DataFrame(
+                {
+                    "energy_ev": (energy * u.erg).to_value(u.eV),
+                    "f_lu": line_strength,
+                }
+            )
+            missing_hydrogen_collisions = hydrogen_lines.index.difference(
+                self.atom_data.yg_data.xs(
+                    (1, 0), level=["atomic_number", "ion_number"]
+                ).index
+                if (1, 0)
+                in self.atom_data.yg_data.index.droplevel(
+                    ["level_number_lower", "level_number_upper"]
+                )
+                else hydrogen_lines.index[:0]
+            )
+            if len(missing_hydrogen_collisions):
+                logger.warning(
+                    "H I has no tabulated collision strengths for %d line pairs; "
+                    "these thermal channels are omitted.",
+                    len(missing_hydrogen_collisions),
+                )
 
         self.opacity_solver = OpacitySolver(
             "macroatom", configuration.plasma.disable_line_scattering
@@ -1956,6 +2104,11 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
                 plasma.electron_densities,
                 plasma.t_electrons,
                 stimulated_cooling,
+                **(
+                    {"excluded_collision_approximation_species": ((1, 0),)}
+                    if self.include_hydrogen
+                    else {}
+                ),
             )
         )
         self.continuum_opacity_state = ContinuumOpacityState.from_equilibrium(
@@ -2119,6 +2272,18 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
             shell_positions
         ]
         equilibrium_species = (2, 0)
+        explicit_species = (
+            (equilibrium_species, (1, 0))
+            if self.include_hydrogen
+            else (equilibrium_species,)
+        )
+        if self.include_hydrogen and bound_bound_species_filter not in (
+            None,
+            equilibrium_species,
+        ):
+            raise ValueError(
+                "Explicit hydrogen requires the default He I filter (automatically expanded to H I) or no line filter."
+            )
         level_index = plasma.level_number_density.index
         equilibrium_levels = plasma.atomic_data.levels.loc[level_index]
         photoionization_data = plasma.photo_ion_cross_sections.loc[
@@ -2127,25 +2292,30 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
             )
         ]
         level2continuum_edge_idx = plasma.level2continuum_idx
-        species_level_positions = np.flatnonzero(
-            (level_index.get_level_values("atomic_number") == 2)
-            & (level_index.get_level_values("ion_number") == 0)
-        )
-        adjacent_ion_number_density = plasma_state.ion_number_density.loc[
-            [
-                equilibrium_species,
-                (equilibrium_species[0], equilibrium_species[1] + 1),
-            ]
-        ].sum(axis=0)
-        shell_number_densities = tuple(
-            ShellNumberDensity(
-                float(adjacent_ion_number_density.loc[shell]),
-                plasma_state.level_number_density[shell].to_numpy(
-                    dtype=np.float64
-                ),
-                species_level_positions,
-            )
+        full_level_values = tuple(
+            plasma_state.level_number_density[shell].to_numpy(dtype=np.float64)
             for shell in shell_columns
+        )
+        species_shell_geometries = {}
+        for species in explicit_species:
+            species_level_positions = np.flatnonzero(
+                level_index.droplevel("level_number").isin([species])
+            )
+            adjacent_ion_number_density = plasma_state.ion_number_density.loc[
+                [species, (species[0], species[1] + 1)]
+            ].sum(axis=0)
+            species_shell_geometries[species] = tuple(
+                ShellNumberDensity(
+                    float(adjacent_ion_number_density.loc[shell]),
+                    levels,
+                    species_level_positions,
+                )
+                for shell, levels in zip(
+                    shell_columns, full_level_values, strict=True
+                )
+            )
+        shell_number_densities = species_shell_geometries.pop(
+            equilibrium_species
         )
 
         all_line_index = plasma.lines.index
@@ -2155,9 +2325,14 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
         if bound_bound_species_filter is None:
             line_positions = np.arange(len(all_line_index), dtype=np.int64)
         else:
+            line_species = (
+                explicit_species
+                if self.include_hydrogen
+                else (bound_bound_species_filter,)
+            )
             line_positions = np.flatnonzero(
                 np.asarray(
-                    all_line_species.isin([bound_bound_species_filter]),
+                    all_line_species.isin(line_species),
                     dtype=bool,
                 )
             )
@@ -2179,7 +2354,7 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
             np.asarray(
                 line_index.droplevel(
                     ["level_number_lower", "level_number_upper"]
-                ).isin([equilibrium_species]),
+                ).isin(explicit_species),
                 dtype=bool,
             ),
             (
@@ -2194,13 +2369,9 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
         collision_strengths = plasma.atomic_data.yg_data
         if bound_bound_species_filter is not None:
             collision_strengths = collision_strengths.loc[
-                (
-                    bound_bound_species_filter[0],
-                    bound_bound_species_filter[1],
-                    slice(None),
-                    slice(None),
-                ),
-                :,
+                collision_strengths.index.droplevel(
+                    ["level_number_lower", "level_number_upper"]
+                ).isin(line_species)
             ]
         rate_matrix_solver = RateMatrix(
             RadiativeRatesSolver(lines),
@@ -2210,6 +2381,9 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
                 plasma.atomic_data.collision_data_temperatures,
                 collision_strengths,
                 collision_strengths_type="cmfgen",
+                excluded_approximation_species=((1, 0),)
+                if self.include_hydrogen
+                else (),
             ),
             equilibrium_levels,
         )
@@ -2250,7 +2424,7 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
                 estimators.ff_heating_estimator[shell_positions].copy()
             )
             estimators = selected_estimators
-        if estimators is None:
+        if estimators is None and not self.include_hydrogen:
             ion_rate_matrix = AnalyticIonRateMatrix(
                 AnalyticPhotoionizationRateSolver(photoionization_data),
                 CollisionalIonizationRateSolver(photoionization_data),
@@ -2301,7 +2475,10 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
             ],
         )
         thermal_balance_solver = ThermalBalanceSolver(
-            BoundFreeThermalRates(photoionization_data),
+            BoundFreeThermalRates(
+                photoionization_data,
+                retain_hydrogen_ground=self.include_hydrogen,
+            ),
             FreeFreeThermalRates(),
             CollisionalIonizationThermalRates(photoionization_data),
             CollisionalBoundThermalRates(
@@ -2398,6 +2575,8 @@ class NonthermalHeliumOpticalWorkflow(StandardTARDISWorkflow):
                     next_higher=False,
                 )
             ),
+            additional_species_shell_densities=species_shell_geometries,
+            retain_hydrogen_ground=self.include_hydrogen,
         )
 
     def build_helium_evaluator(

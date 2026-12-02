@@ -186,7 +186,9 @@ def test_helium_spontaneous_recombination_keeps_input_levels(
     ).solve(np.array([temperature]) * u.K)
 
     expected = []
-    for _, cross_section in helium_photoionization_data.groupby(level=[0, 1, 2]):
+    for _, cross_section in helium_photoionization_data.groupby(
+        level=[0, 1, 2]
+    ):
         frequencies = cross_section.nu.to_numpy()
         integrand = (
             8.0
@@ -205,52 +207,69 @@ def test_helium_spontaneous_recombination_keeps_input_levels(
     pdt.assert_index_equal(
         actual.index, helium_photoionization_data.index.unique()
     )
-    npt.assert_allclose(
-        actual.iloc[:, 0].to_numpy(), expected, rtol=1.0e-12
-    )
+    npt.assert_allclose(actual.iloc[:, 0].to_numpy(), expected, rtol=1.0e-12)
 
 
+@pytest.mark.parametrize("shell_labels", [(0,), (53,), (54, 51), (1, 0)])
 def test_estimated_helium_rates_do_not_require_hydrogen_continuum(
     helium_photoionization_data: pd.DataFrame,
+    shell_labels: tuple[int, ...],
 ) -> None:
     """The estimated rate matrix accepts helium-only continuum data.
 
     Claim
     -----
-    Photoionization and recombination rates preserve the supplied He I levels.
+    Photoionization and recombination rates preserve the supplied He I levels
+    and original shell labels without permuting positional estimators.
 
     Regime
     ------
-    One shell, two He I levels, and fixed packet estimators.
+    Independent shells, two He I levels, and fixed packet estimators. Original shell
+    labels need not be zero-based positions after converged-shell skipping.
 
     Verification
     ------------
     Independently apply level fractions and the Lucy Saha/electron factors.
+
+    Parameters
+    ----------
+    helium_photoionization_data : pandas.DataFrame
+        Two-level He I cross sections used for independent quadrature.
+    shell_labels : tuple[int, ...]
+        Original shell labels in the same order as the reduced estimator arrays.
     """
     level_index = helium_photoionization_data.index.unique()
-    columns = pd.Index([0])
-    estimators = init_estimators_continuum((2, 1), 1)
+    columns = pd.Index(shell_labels)
+    shell_count = len(columns)
+    scales = np.arange(1, shell_count + 1, dtype=float)
+    estimators = init_estimators_continuum((2, shell_count), shell_count)
     estimators.photo_ion_estimator[:] = (
-        np.array([[2.0], [3.0]]) * const.h.cgs.value
+        np.array([[2.0], [3.0]]) * scales * const.h.cgs.value
     )
     estimators.stim_recomb_estimator[:] = (
-        np.array([[0.1], [0.2]]) * const.h.cgs.value
+        np.array([[0.1], [0.2]]) * scales * const.h.cgs.value
     )
     level_population = pd.DataFrame(
-        [[2.0], [3.0]], index=level_index, columns=columns
+        np.tile([[2.0], [3.0]], (1, shell_count)),
+        index=level_index,
+        columns=columns,
     )
     ion_population = pd.DataFrame(
-        [[10.0], [5.0]],
+        np.tile([[10.0], [5.0]], (1, shell_count)),
         index=pd.MultiIndex.from_tuples(
             [(2, 0), (2, 1)], names=["atomic_number", "ion_number"]
         ),
         columns=columns,
     )
     saha_factor = pd.DataFrame(
-        [[0.5], [0.25]], index=level_index, columns=columns
+        np.tile([[0.5], [0.25]], (1, shell_count)),
+        index=level_index,
+        columns=columns,
     )
     electron_distribution = ThermalElectronEnergyDistribution(
-        0 * u.erg, np.array([1.0e4]) * u.K, np.array([4.0]) / u.cm**3
+        0 * u.erg,
+        np.full(shell_count, 1.0e4) * u.K,
+        np.full(shell_count, 4.0) / u.cm**3,
     )
     solver = EstimatedPhotoionizationRateSolver(
         helium_photoionization_data,
@@ -285,14 +304,26 @@ def test_estimated_helium_rates_do_not_require_hydrogen_continuum(
             for _, group in helium_photoionization_data.groupby(level=[0, 1, 2])
         ]
     )
-    npt.assert_allclose(photoionization.iloc[:, 0], [0.4, 0.9], rtol=1.0e-12)
+    pdt.assert_index_equal(photoionization.columns, columns, exact=False)
+    pdt.assert_index_equal(recombination.columns, columns, exact=False)
     npt.assert_allclose(
-        recombination.iloc[:, 0],
-        (spontaneous + np.array([0.1, 0.2])) * np.array([0.5, 0.25]) * 4.0,
+        photoionization.to_numpy(),
+        np.array([[0.4], [0.9]]) * scales,
         rtol=1.0e-12,
     )
-    assert photoionization.index.get_level_values("atomic_number").unique().tolist() == [2]
-    assert recombination.index.get_level_values("atomic_number").unique().tolist() == [2]
+    npt.assert_allclose(
+        recombination.to_numpy(),
+        (spontaneous[:, None] + np.array([[0.1], [0.2]]) * scales)
+        * np.array([[0.5], [0.25]])
+        * 4.0,
+        rtol=1.0e-12,
+    )
+    assert photoionization.index.get_level_values(
+        "atomic_number"
+    ).unique().tolist() == [2]
+    assert recombination.index.get_level_values(
+        "atomic_number"
+    ).unique().tolist() == [2]
 
 
 def test_estimator_coefficients_reproduce_regression_inputs(

@@ -609,11 +609,29 @@ class EstimatedIonRateMatrix:
             )
             * u.cm**-3,
         )
+        rate_parent_populations = ion_population
+        if (
+            getattr(
+                self.radiative_ionization_rate_solver,
+                "precomputed_continuum_coefficients",
+                None,
+            )
+            is not None
+        ):
+            # The level kernels redistribute populations before the charge
+            # solver has replaced the old ion totals. Weight continuum rates
+            # by the actual solved fractions, not by those stale totals.
+            level_totals = level_population.groupby(
+                level=["atomic_number", "ion_number"]
+            ).sum()
+            rate_parent_populations = level_totals.mask(
+                level_totals == 0.0, 1.0
+            )
         photoionization_rate, recombination_rate = (
             self.radiative_ionization_rate_solver.solve(
                 unit_density_distribution,
                 level_population,
-                ion_population,
+                rate_parent_populations,
                 level_to_continuum_saha_factor,
             )
         )
@@ -624,7 +642,7 @@ class EstimatedIonRateMatrix:
                 partition_function,
                 boltzmann_factor,
                 level_population=level_population,
-                ion_population=ion_population,
+                ion_population=rate_parent_populations,
             )
         )
         aggregated_rates = [

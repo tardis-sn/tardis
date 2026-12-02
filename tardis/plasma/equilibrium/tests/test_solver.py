@@ -116,6 +116,30 @@ def test_equilibrium_solver_prescribes_temperature_and_solves_only_charge(
     assert "fixed T_e/T_rad=0.900" in caplog.text
 
 
+@pytest.mark.parametrize("initial_density", [1.0e6, 8.0e9])
+def test_single_charge_unknown_handles_trust_region_boundary(
+    initial_density: float,
+) -> None:
+    """One remaining fixed-temperature shell reaches the exact linear root.
+
+    Starting far from the root exercises a boundary trust-region step, which
+    sparse TRF's two-dimensional subspace implementation cannot handle for a
+    single unknown. The independent root is 2e9 cm^-3; rtol=1e-10 matches the
+    existing analytic solver verification, not a changed physical tolerance.
+    """
+    solution = PlasmaEquilibriumSolver(fixed_temperature_ratio=0.9).solve(
+        AnalyticEvaluator(),
+        np.array([initial_density]),
+        np.array([6000.0]),
+        pd.DataFrame([[0.8], [0.2]], columns=[54]),
+        np.array([1.0e10]),
+        np.array([1.0e4]),
+    )
+    npt.assert_allclose(solution.electron_density, [2.0e9], rtol=1e-10)
+    npt.assert_array_equal(solution.electron_temperature, [9000.0])
+    npt.assert_allclose(solution.evaluation.electron_residual, 0.0, atol=1e-10)
+
+
 def test_prescribed_temperature_still_requires_charge_closure() -> None:
     """Reject a stalled charge residual despite a prescribed temperature."""
 
@@ -499,8 +523,12 @@ def test_equilibrium_solver_reports_accepted_thermal_budget(
             assert cooling_ratio == pytest.approx(2.0 / deficit, rel=1e-3)
 
 
+@pytest.mark.parametrize("shell_count", [1, 3])
+@pytest.mark.parametrize("temperature_ratio", [None, 0.9])
 def test_equilibrium_solver_supplies_shell_local_jacobian_sparsity(
     monkeypatch: pytest.MonkeyPatch,
+    shell_count: int,
+    temperature_ratio: float | None,
 ) -> None:
     """Restrict finite differences to independent shell-local variables.
 
@@ -511,12 +539,12 @@ def test_equilibrium_solver_supplies_shell_local_jacobian_sparsity(
 
     Regime
     ------
-    Three shells ordered as ``(density, temperature)`` variable pairs.
+    One or three shells with either fixed or solved temperature.
 
     Verification
     ------------
-    The exact sparsity matrix passed to SciPy contains three independent
-    two-by-two diagonal blocks and no cross-shell entries.
+    Non-scalar solves retain exact shell-local diagonal blocks, with no
+    cross-shell entries. A single charge unknown requests the dense path.
     """
     captured_arguments = {}
 
@@ -541,21 +569,31 @@ def test_equilibrium_solver_supplies_shell_local_jacobian_sparsity(
         "tardis.plasma.equilibrium.solver.least_squares",
         capture_least_squares,
     )
-    shell_columns = pd.RangeIndex(3)
-    level_seed = pd.DataFrame(np.tile([[0.8], [0.2]], 3), columns=shell_columns)
-
-    PlasmaEquilibriumSolver().solve(
-        AnalyticEvaluator(),
-        np.full(3, 2.0e9),
-        np.full(3, 8000.0),
-        level_seed,
-        np.full(3, 1.0e10),
-        np.full(3, 1.0e4),
+    shell_columns = pd.RangeIndex(shell_count)
+    level_seed = pd.DataFrame(
+        np.tile([[0.8], [0.2]], shell_count), columns=shell_columns
     )
 
-    expected_sparsity = np.zeros((6, 6), dtype=bool)
-    for shell_idx in range(3):
-        variable_slice = slice(2 * shell_idx, 2 * shell_idx + 2)
+    PlasmaEquilibriumSolver(fixed_temperature_ratio=temperature_ratio).solve(
+        AnalyticEvaluator(),
+        np.full(shell_count, 2.0e9),
+        np.full(shell_count, 8000.0),
+        level_seed,
+        np.full(shell_count, 1.0e10),
+        np.full(shell_count, 1.0e4),
+    )
+
+    variable_stride = 2 if temperature_ratio is None else 1
+    if shell_count * variable_stride == 1:
+        assert captured_arguments["jac_sparsity"] is None
+        return
+    expected_sparsity = np.zeros(
+        (shell_count * variable_stride,) * 2, dtype=bool
+    )
+    for shell_idx in range(shell_count):
+        variable_slice = slice(
+            variable_stride * shell_idx, variable_stride * (shell_idx + 1)
+        )
         expected_sparsity[variable_slice, variable_slice] = True
     npt.assert_array_equal(
         captured_arguments["jac_sparsity"].toarray(), expected_sparsity

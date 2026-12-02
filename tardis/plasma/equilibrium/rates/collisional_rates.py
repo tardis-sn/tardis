@@ -31,6 +31,7 @@ class ThermalCollisionalRateSolver:
         thermal_collisional_strengths: pd.DataFrame,
         collision_strengths_type: str,
         collisional_strength_approximation: str = "regemorter",
+        excluded_approximation_species: tuple[tuple[int, int], ...] = (),
     ) -> None:
         """Initialize thermal collisional rates for the supplied levels.
 
@@ -52,6 +53,9 @@ class ThermalCollisionalRateSolver:
             Collision-strength format, ``"cmfgen"`` or ``"chianti"``.
         collisional_strength_approximation : str, optional
             Approximation for transitions without collision strengths.
+        excluded_approximation_species : tuple of tuple of int, optional
+            Ions for which missing collision strengths are set to zero,
+            rather than estimated.
         """
         lower_level_index = thermal_collisional_strengths.index.droplevel(
             "level_number_upper"
@@ -120,10 +124,17 @@ class ThermalCollisionalRateSolver:
         ].g.to_numpy()
 
         if collisional_strength_approximation == "regemorter":
+            approximation_mask = (
+                ~self.missing_collision_strengths_index.droplevel(
+                    ["level_number_lower", "level_number_upper"]
+                ).isin(excluded_approximation_species)
+            )
             self.thermal_collision_strength_approximator = (
                 UpsilonRegemorterSolver(
                     radiative_transitions.loc[
-                        self.missing_collision_strengths_index
+                        self.missing_collision_strengths_index[
+                            approximation_mask
+                        ]
                     ]
                 )
             )
@@ -139,16 +150,15 @@ class ThermalCollisionalRateSolver:
             self.delta_energies[np.newaxis].T
             / (temperatures_electron * const.k_B),
         ).value
-        thermal_rates_coeff = (
-            (BETA_COLL / np.sqrt(temperatures_electron)).to("cm3 / s").value
-            * thermal_all_collision_strengths
-        )
+        thermal_rates_coeff = (BETA_COLL / np.sqrt(temperatures_electron)).to(
+            "cm3 / s"
+        ).value * thermal_all_collision_strengths
         # see formula A2 in Przybilla, Butler 2004 - Apj 609, 1181
         collision_rates_coeff_lu = boltzmann_factor * thermal_rates_coeff
 
-        collision_rates_coeff_ul = (
-            self.g_lower / self.g_upper
-        )[np.newaxis].T * thermal_rates_coeff
+        collision_rates_coeff_ul = (self.g_lower / self.g_upper)[
+            np.newaxis
+        ].T * thermal_rates_coeff
 
         collision_rates_coeff_ul.index = (
             collision_rates_coeff_lu.index.swaplevel(
@@ -221,11 +231,14 @@ class ThermalCollisionalRateSolver:
             )
             # Lines sharing a level pair add to that pair's collision strength.
             if thermal_collision_strength_approximated.index.has_duplicates:
-                thermal_collision_strength_approximated = (
-                    thermal_collision_strength_approximated.groupby(
-                        level=thermal_collision_strength_approximated.index.names
-                    ).sum()
+                thermal_collision_strength_approximated = thermal_collision_strength_approximated.groupby(
+                    level=thermal_collision_strength_approximated.index.names
+                ).sum()
+            thermal_collision_strength_approximated = (
+                thermal_collision_strength_approximated.reindex(
+                    self.missing_collision_strengths_index, fill_value=0.0
                 )
+            )
 
         return pd.concat(
             [

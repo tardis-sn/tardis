@@ -55,6 +55,10 @@ class ContinuumMacroAtomState:
         electron_densities: pd.Series,
         t_electrons: npt.ArrayLike,
         stimulated_recombination_cooling_estimator: pd.DataFrame | None = None,
+        *,
+        excluded_collision_approximation_species: tuple[
+            tuple[int, int], ...
+        ] = (),
     ) -> ContinuumMacroAtomState:
         """Format accepted equilibrium rates for continuum macro atoms.
 
@@ -80,6 +84,8 @@ class ContinuumMacroAtomState:
             Electron temperatures for each shell.
         stimulated_recombination_cooling_estimator : pandas.DataFrame, optional
             Estimated stimulated-recombination cooling, if available.
+        excluded_collision_approximation_species : tuple of tuple of int, optional
+            Ions whose missing thermal collision strengths are not estimated.
 
         Returns
         -------
@@ -153,6 +159,7 @@ class ContinuumMacroAtomState:
             atomic_data.collision_data_temperatures,
             atomic_data.yg_data.loc[collision_data_index],
             collision_strengths_type="cmfgen",
+            excluded_approximation_species=excluded_collision_approximation_species,
         ).solve(electron_distribution.temperature)
         collisional_rates.columns = columns
         source_levels = collisional_rates.index.get_level_values(
@@ -354,10 +361,14 @@ def _macro_atom_collisional_index(
     return index.rename(
         {
             "level_number_source": (
-                "level_number_upper" if swap_src_dest_levels else "level_number_lower"
+                "level_number_upper"
+                if swap_src_dest_levels
+                else "level_number_lower"
             ),
             "level_number_destination": (
-                "level_number_lower" if swap_src_dest_levels else "level_number_upper"
+                "level_number_lower"
+                if swap_src_dest_levels
+                else "level_number_upper"
             ),
         }
     )

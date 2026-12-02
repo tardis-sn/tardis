@@ -7,9 +7,11 @@ from time import perf_counter
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from astropy import units as u
 
+from tardis import constants as const
 from tardis.plasma.equilibrium.inputs import FixedRateState
 
 logger = logging.getLogger(__name__)
@@ -76,12 +78,19 @@ class NonthermalPlasmaInput:
     ion_number_density : pandas.DataFrame
         Ion populations indexed by zero-based TARDIS ion number, with shells
         in columns.
+    level_number_density : pandas.DataFrame, optional
+        Absolute level populations in cm^-3, with matching shell columns.
+    hydrogen_transitions : pandas.DataFrame, optional
+        H I oscillator strengths and transition energies in eV, indexed by
+        TARDIS lower/upper levels. Providing this table enables H I rates.
     """
 
     deposition_rate_density: u.Quantity
     electron_number_density: u.Quantity
     electron_temperature: u.Quantity
     ion_number_density: pd.DataFrame
+    level_number_density: pd.DataFrame | None = None
+    hydrogen_transitions: pd.DataFrame | None = None
 
 
 @dataclass(frozen=True)
@@ -93,7 +102,7 @@ class NonthermalPlasmaState:
 
 
 class PynonthermalHeliumSolver:
-    """Calculate helium fixed rates from independent shell solves."""
+    """Calculate helium and optional hydrogen rates from shell solves."""
 
     def __init__(
         self,
@@ -125,9 +134,9 @@ class PynonthermalHeliumSolver:
             Number of Spencer-Fano energy-grid points.
         minimum_ion_number_fraction : float, optional
             Minimum shell ion number fraction included as a competing
-            degradation channel. Positive He I and He II populations are
-            always retained because this adapter returns their rates. Zero
-            preserves the complete composition.
+            degradation channel. Positive He I, He II, and explicitly
+            requested H I are retained because the adapter returns their
+            rates. Zero preserves the complete composition.
         energy_closure_tolerance : float, optional
             Allowed absolute departure of reported energy fractions from one.
         """
@@ -219,9 +228,26 @@ class PynonthermalHeliumSolver:
         electron_temperature = np.atleast_1d(
             plasma_input.electron_temperature.to_value(u.K)
         )
-        excitation_rates: dict[tuple[int, ...], np.ndarray] = {}
+        hydrogen_lines = plasma_input.hydrogen_transitions
+        target_ions = [(2, 0), (2, 1)]
+        hydrogen_excitation: tuple[
+            tuple[tuple[int, int], float, npt.NDArray[np.float64]], ...
+        ] = ()
+        if hydrogen_lines is not None:
+            if (
+                plasma_input.level_number_density is None
+                or not plasma_input.level_number_density.columns.equals(
+                    shell_columns
+                )
+            ):
+                raise ValueError(
+                    "H I excitation requires level populations aligned to the ion shells."
+                )
+            target_ions.append((1, 0))
+            target_ions.sort()
+        excitation_rates: dict[tuple[int, ...], npt.NDArray[np.float64]] = {}
         ionization_index = pd.MultiIndex.from_tuples(
-            [(2, 0, 0, 1), (2, 1, 1, 2)],
+            [(z, ion, ion, ion + 1) for z, ion in target_ions],
             names=IONIZATION_INDEX_NAMES,
         )
         ionization_rates = pd.DataFrame(
@@ -260,17 +286,11 @@ class PynonthermalHeliumSolver:
                     continue
                 candidate_ion_count += 1
                 eligible_ion_number_density += number_density
-                required_helium_ion = atomic_number == 2 and ion_number in (
-                    0,
-                    1,
-                )
-                ion_number_fraction = (
-                    number_density / total_ion_number_density
-                )
+                required_ion = (atomic_number, ion_number) in target_ions
+                ion_number_fraction = number_density / total_ion_number_density
                 if (
-                    not required_helium_ion
-                    and ion_number_fraction
-                    < self.minimum_ion_number_fraction
+                    not required_ion
+                    and ion_number_fraction < self.minimum_ion_number_fraction
                 ):
                     continue
                 eligible_ions.append(
@@ -298,6 +318,41 @@ class PynonthermalHeliumSolver:
                 npts=self.number_of_energy_points,
                 verbose=False,
             )
+            if (
+                hydrogen_lines is not None
+                and not hydrogen_excitation
+                and any((z, ion) == (1, 0) for z, ion, _ in eligible_ions)
+            ):
+                grid = np.asarray(solver.engrid, dtype=np.float64)
+                # Same permitted Mewe form as pynonthermal's built-in ARTIS
+                # channels, using TARDIS oscillator strengths directly.
+                rydberg_ev = (const.Ryd * const.h * const.c).to_value(u.eV)
+                area_prefactor = 45.585750051 * const.a0.to_value(u.cm) ** 2
+                channels = []
+                for transition, line in hydrogen_lines.iterrows():
+                    energy = float(line["energy_ev"])
+                    oscillator_strength = float(line["f_lu"])
+                    if (
+                        not grid[0] <= energy <= grid[-1]
+                        or oscillator_strength <= 0
+                    ):
+                        continue
+                    u_grid = grid / energy
+                    cross_section = np.where(
+                        u_grid >= 1.0,
+                        area_prefactor
+                        * (rydberg_ev / energy) ** 2
+                        * oscillator_strength
+                        * (0.28 * np.log(u_grid) + 0.15)
+                        / u_grid,
+                        0.0,
+                    )
+                    channels.append((transition, energy, cross_section))
+                hydrogen_excitation = tuple(channels)
+                if not hydrogen_excitation:
+                    raise ValueError(
+                        "No permitted H I excitation thresholds lie within the pynonthermal energy grid."
+                    )
             for atomic_number, ion_number, number_density in eligible_ions:
                 ion_stage = int(ion_number) + 1
                 solver.add_ionisation(
@@ -305,6 +360,27 @@ class PynonthermalHeliumSolver:
                     ion_stage=ion_stage,
                     n_ion=number_density,
                 )
+                if hydrogen_lines is not None and (
+                    atomic_number,
+                    ion_number,
+                ) == (1, 0):
+                    for (
+                        lower,
+                        upper,
+                    ), energy, cross_section in hydrogen_excitation:
+                        solver.add_excitation(
+                            Z=1,
+                            ion_stage=1,
+                            levelnumberdensity=float(
+                                plasma_input.level_number_density.loc[
+                                    (1, 0, lower), shell
+                                ]
+                            ),
+                            xs_vec=cross_section,
+                            epsilon_trans_ev=energy,
+                            transitionkey=(lower, upper),
+                        )
+                    continue
                 try:
                     solver.add_ion_ltepopexcitation(
                         Z=int(atomic_number),
@@ -333,20 +409,45 @@ class PynonthermalHeliumSolver:
             )
             fractions.loc["heating", shell] = heating_fraction
 
-            for ion_number in (0, 1):
+            for atomic_number, ion_number in target_ions:
                 ion_stage = ion_number + 1
-                if (2, ion_stage) not in solver.ionpopdict:
+                if (atomic_number, ion_stage) not in solver.ionpopdict:
                     continue
                 ionization_rate = float(
-                    solver.get_ionisation_ratecoeff(2, ion_stage)
+                    solver.get_ionisation_ratecoeff(atomic_number, ion_stage)
                 )
                 if not np.isfinite(ionization_rate) or ionization_rate < 0.0:
                     raise FloatingPointError(
-                        f"Invalid helium ionization rate in shell {shell}."
+                        f"Invalid nonthermal ionization rate for Z={atomic_number} "
+                        f"stage={ion_stage} in shell {shell}."
                     )
                 ionization_rates.loc[
-                    (2, ion_number, ion_number, ion_number + 1), shell
+                    (atomic_number, ion_number, ion_number, ion_number + 1),
+                    shell,
                 ] = ionization_rate
+
+            if hydrogen_lines is not None and (1, 1) in solver.ionpopdict:
+                for (lower, upper), _, _ in hydrogen_excitation:
+                    excitation_rate = (
+                        float(
+                            solver.get_excitation_ratecoeff(
+                                Z=1,
+                                ion_stage=1,
+                                transitionkey=(lower, upper),
+                            )
+                        )
+                        * deposition_ev[shell_idx]
+                    )
+                    if (
+                        not np.isfinite(excitation_rate)
+                        or excitation_rate < 0.0
+                    ):
+                        raise FloatingPointError(
+                            f"Invalid H I excitation rate in shell {shell}."
+                        )
+                    excitation_rates.setdefault(
+                        (1, 0, 0, 0, lower, upper), np.zeros(len(shell_columns))
+                    )[shell_idx] = excitation_rate
 
             for transition_key in solver.excitationlists.get((2, 1), {}):
                 lower_level, pynonthermal_upper_level = transition_key

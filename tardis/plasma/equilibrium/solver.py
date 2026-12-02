@@ -91,6 +91,30 @@ class PlasmaEquilibriumSolver:
                     "Absolute level budget acceptance must be boolean."
                 )
             accepted |= budget["accepted"].to_numpy(dtype=bool)[None, :]
+        species_budgets = getattr(
+            evaluation, "species_absolute_level_budgets", None
+        )
+        if species_budgets is not None:
+            population = getattr(evaluation, "normalized_population", None)
+            if population is not None and (
+                not relative.index.equals(population.index)
+                or not relative.columns.equals(population.columns)
+            ):
+                raise RuntimeError(
+                    "Explicit species level residuals do not match the solved level labels."
+                )
+        if species_budgets:
+            species_index = relative.index.droplevel("level_number")
+            for species, species_budget in species_budgets.items():
+                if not species_budget.index.equals(relative.columns) or (
+                    species_budget["accepted"].dtype != np.dtype(bool)
+                ):
+                    raise RuntimeError(
+                        "Species level budget must be boolean and match residual shell labels."
+                    )
+                accepted[species_index.isin([species])] |= species_budget[
+                    "accepted"
+                ].to_numpy(dtype=bool)[None, :]
         return accepted & np.isfinite(values)
 
     def __init__(
@@ -667,8 +691,18 @@ class PlasmaEquilibriumSolver:
                 raise RuntimeError(
                     f"Plasma equilibrium solve returned misaligned {field} shells."
                 )
+        species_set = getattr(evaluator, "equilibrium_species_set", ())
+        normalized_sums = population.sum(axis=0)
+        if len(species_set) > 1:
+            normalized_sums = population.groupby(
+                level=["atomic_number", "ion_number"]
+            ).sum()
+            if set(normalized_sums.index) != set(species_set):
+                raise RuntimeError(
+                    "Plasma equilibrium solve returned incorrect explicit level species."
+                )
         if not np.allclose(
-            population.sum(axis=0), 1.0, rtol=0.0, atol=arithmetic_tolerance
+            normalized_sums, 1.0, rtol=0.0, atol=arithmetic_tolerance
         ):
             raise RuntimeError(
                 "Plasma equilibrium solve returned invalid population normalization."
@@ -719,8 +753,10 @@ class PlasmaEquilibriumSolver:
                     f"quantization_budget={quantization_budget[ion_idx, shell_idx]:.17e}, "
                     f"parent_subnormal={parent_subnormal[ion_idx, shell_idx]}."
                 )
-            species = getattr(evaluator, "equilibrium_species", None)
-            if species is not None:
+            primary_species = getattr(evaluator, "equilibrium_species", None)
+            for species in species_set or (
+                () if primary_species is None else (primary_species,)
+            ):
                 selected_levels = levels.loc[species]
                 selected_population = population
                 if isinstance(population.index, pd.MultiIndex):

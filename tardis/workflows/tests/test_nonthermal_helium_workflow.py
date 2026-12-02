@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,8 +11,12 @@ from astropy import units as u
 
 from tardis import constants as const
 from tardis.io.configuration.config_reader import Configuration
+from tardis.plasma.equilibrium.evaluator import PlasmaEquilibriumEvaluator
 from tardis.plasma.equilibrium.inputs import FixedRateState
-from tardis.plasma.equilibrium.solver import PlasmaEquilibriumSolution
+from tardis.plasma.equilibrium.solver import (
+    PlasmaEquilibriumSolution,
+    PlasmaEquilibriumSolver,
+)
 from tardis.plasma.nonthermal.pynonthermal_solver import (
     NonthermalPlasmaState,
 )
@@ -24,6 +29,7 @@ from tardis.workflows.high_energy.deposition import DepositionState
 from tardis.workflows.nonthermal_helium_workflow import (
     CoupledPlasmaState,
     HighEnergySettings,
+    NonthermalCouplingResult,
     NonthermalCouplingSettings,
     NonthermalHeliumOpticalWorkflow,
     NonthermalHeliumPlasmaSolver,
@@ -150,6 +156,183 @@ class FakePlasma:
     def update(self, **kwargs: object) -> None:
         for name, value in kwargs.items():
             setattr(self, name, value)
+
+
+@pytest.mark.parametrize("falsey", [False, True])
+def test_helium_level_policy_default_and_explicit_solver_ownership(
+    falsey: bool,
+) -> None:
+    """Development helium opts into warning without mutating explicit solvers."""
+    default = NonthermalHeliumPlasmaSolver(FakeNonthermalSolver())
+    assert default.equilibrium_solver.level_failure_policy == "warn"
+    assert default.equilibrium_solver.fixed_temperature_ratio == 0.9
+
+    class ExplicitSolver(PlasmaEquilibriumSolver):
+        def __bool__(self) -> bool:
+            return not falsey
+
+    strict = ExplicitSolver()
+    explicit = NonthermalHeliumPlasmaSolver(
+        FakeNonthermalSolver(), equilibrium_solver=strict
+    )
+    assert explicit.equilibrium_solver is strict
+    assert strict.level_failure_policy == "raise"
+    assert strict.fixed_temperature_ratio is None
+
+
+@pytest.mark.parametrize(
+    "level_converged,raw_relative_residual",
+    [(False, 0.1921), (True, 0.0), (True, 1 / 3)],
+)
+def test_stable_helium_coupling_reports_kinetic_status_without_extra_passes(
+    level_converged: bool,
+    raw_relative_residual: float,
+    tmp_path: Path,
+) -> None:
+    """Stable rates/populations can continue transport without false closure.
+
+    Regime: the fixed candidate has 6e8 neutral + 4e8 ionized helium nuclei,
+    and rates proportional to n_e. Three exact full-step passes are required:
+    initial population update, rate update, then identical rates. This is
+    orchestration, not validation of the deliberately open kinetic state.
+    """
+    provider = FakeNonthermalSolver()
+
+    class PolicyEquilibriumSolver(FixedEquilibriumSolver):
+        def solve(
+            self, *args: object, **kwargs: object
+        ) -> PlasmaEquilibriumSolution:
+            solution = super().solve(*args, **kwargs)
+            return replace(
+                solution,
+                level_converged=level_converged,
+                maximum_relative_level_residual=raw_relative_residual,
+            )
+
+    plasma = FakePlasma()
+    # Typed factory boundary checks the workflow opt-in without running an
+    # atomic evaluator in this separate coupling-orchestration test.
+    evaluator = object.__new__(PlasmaEquilibriumEvaluator)
+    coupling = NonthermalHeliumPlasmaSolver(
+        provider,
+        lambda *args: evaluator,
+        equilibrium_solver=PolicyEquilibriumSolver(),
+        settings=NonthermalCouplingSettings(
+            maximum_iterations=4, relaxation=1.0, relative_tolerance=1e-12
+        ),
+    )
+    coupling.deposition_state = DepositionState(
+        1.0 * u.s,
+        0,
+        pd.Index([0]),
+        np.ones(1) * u.erg / u.s / u.cm**3,
+        np.zeros(1) * u.erg / u.s / u.cm**3,
+        np.ones(1) * u.erg / u.s / u.cm**3,
+    )
+    result = coupling.solve(
+        SimpleNamespace(
+            plasma_solver=plasma,
+            simulation_state=SimpleNamespace(t_radiative=np.array([1e4])),
+        )
+    )
+    assert len(provider.electron_densities) == 3
+    assert coupling.last_evaluator is evaluator
+    assert (
+        evaluator.absolute_level_population_tolerance
+        == coupling.settings.absolute_population_tolerance
+    )
+    assert result.coupling_stable is True
+    assert result.level_converged is level_converged
+    assert result.plasma_converged is level_converged
+    npt.assert_array_equal(
+        plasma.level_number_density, result.plasma_state.level_number_density
+    )
+    npt.assert_array_equal(plasma.ion_number_density.sum(), [1e9])
+    history = result.convergence_history
+    npt.assert_array_equal(history["coupling_stable"], [False, False, True])
+    npt.assert_array_equal(history["level_converged"], level_converged)
+    npt.assert_array_equal(
+        history["plasma_converged"], [False, False, level_converged]
+    )
+    npt.assert_array_equal(
+        history["maximum_relative_level_residual"],
+        raw_relative_residual,
+    )
+    filename = tmp_path / "coupling.h5"
+    history.to_hdf(filename, key="history")
+    pdt.assert_frame_equal(pd.read_hdf(filename, key="history"), history)
+
+
+def test_coupling_retains_evaluator_before_equilibrium_failure() -> None:
+    """Diagnostic access survives an exception before a solution is returned.
+
+    This is orchestration at a deliberately failing solver boundary, not a
+    validation of the synthetic populations or nonthermal physics.
+    """
+
+    class FailingEquilibriumSolver(FixedEquilibriumSolver):
+        def solve(
+            self, *args: object, **kwargs: object
+        ) -> PlasmaEquilibriumSolution:
+            raise RuntimeError("deliberate diagnostic boundary failure")
+
+    evaluator = object.__new__(PlasmaEquilibriumEvaluator)
+    coupling = NonthermalHeliumPlasmaSolver(
+        FakeNonthermalSolver(),
+        lambda *args: evaluator,
+        equilibrium_solver=FailingEquilibriumSolver(),
+    )
+    coupling.deposition_state = SimpleNamespace(
+        rate_density=np.ones(1) * u.erg / u.s / u.cm**3
+    )
+    optical = SimpleNamespace(
+        plasma_solver=FakePlasma(),
+        simulation_state=SimpleNamespace(t_radiative=np.array([1e4])),
+    )
+    with pytest.raises(RuntimeError, match="deliberate diagnostic"):
+        coupling.solve(optical)
+    assert coupling.last_evaluator is evaluator
+
+
+@pytest.mark.parametrize("recovers", [False, True])
+def test_helium_optical_convergence_requires_current_levels_and_resets_holds(
+    recovers: bool,
+) -> None:
+    """Open kinetics cannot count radiation holds or poison later recovery.
+
+    A finite four-pass orchestration loop has already stable radiation. Two
+    genuine consecutive closed plasma states are needed for hold_iterations=1.
+    Never-closed states exhaust this controlled loop with convergence false.
+    """
+    workflow = object.__new__(NonthermalHeliumOpticalWorkflow)
+    workflow.simulation_state = SimpleNamespace(t_inner=1.0, no_of_shells=1)
+    workflow.convergence_solvers = {
+        "t_inner": SimpleNamespace(get_convergence_status=lambda *args: True)
+    }
+    workflow.convergence_strategy = SimpleNamespace(hold_iterations=1)
+    workflow.consecutive_converges_count = 7
+    equilibrium = FixedEquilibriumSolver().solve(
+        None, None, None, pd.DataFrame([[0.5], [0.5]])
+    )
+    workflow.plasma_coupling_solver = SimpleNamespace(last_result=None)
+    outcomes = []
+    counts = []
+    for closed in [False, False, recovers, recovers]:
+        result = NonthermalCouplingResult(
+            None,
+            None,
+            replace(equilibrium, level_converged=closed),
+            pd.DataFrame(),
+        )
+        workflow.plasma_coupling_solver.last_result = result
+        workflow.converged = workflow.check_convergence({"t_inner": 1.0})
+        outcomes.append(workflow.converged)
+        counts.append(workflow.consecutive_converges_count)
+        if workflow.converged:
+            break
+    assert outcomes == [False, False, False, recovers]
+    assert counts == ([0, 0, 1, 2] if recovers else [0, 0, 0, 0])
+    assert workflow.converged is recovers
 
 
 @pytest.mark.parametrize(
@@ -1209,6 +1392,16 @@ class FakeHighEnergyWorkflow:
         self.simulation_state = SimpleNamespace(
             v_inner=np.array([1.0e8]) * u.cm / u.s,
             v_outer=np.array([outer_velocity]) * u.cm / u.s,
+            time_explosion=1.5 * u.d,
+            density=np.ones(1) * u.g / u.cm**3,
+            geometry=SimpleNamespace(
+                v_inner_boundary_idx=0, v_outer_boundary_idx=1
+            ),
+            composition=SimpleNamespace(
+                nuclide_mass_fraction=pd.DataFrame(
+                    [[1.0]], index=pd.MultiIndex.from_tuples([(2, -1)])
+                )
+            ),
         )
         self.run_arguments: dict[str, object] | None = None
 
@@ -1242,6 +1435,15 @@ class FakeOpticalWorkflow:
             time_explosion=1.5 * u.d,
             v_inner=np.array([1.0e8]) * u.cm / u.s,
             v_outer=np.array([2.0e8]) * u.cm / u.s,
+            density=np.ones(1) * u.g / u.cm**3,
+            geometry=SimpleNamespace(
+                v_inner_boundary_idx=0, v_outer_boundary_idx=1
+            ),
+            composition=SimpleNamespace(
+                nuclide_mass_fraction=pd.DataFrame(
+                    [[1.0]], index=pd.MultiIndex.from_tuples([(2, -1)])
+                )
+            ),
         )
         self.ran = False
 
