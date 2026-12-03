@@ -6,7 +6,8 @@ from astropy import units as u
 import tardis.spectrum.formal_integral.formal_integral_numba as formal_integral_numba
 from tardis import constants as c
 from tardis.model.geometry.radial1d_homologous import HomologousRadial1DGeometry
-from tardis.spectrum.formal_integral.base import C_INV
+from tardis.opacities.opacity_state_numba import OpacityStateNumba
+from tardis.spectrum.formal_integral.base import C_INV, intensity_black_body
 
 TESTDATA = [
     {
@@ -167,3 +168,83 @@ def test_populate_intersection_points_segment_shells(time_explosion, p):
             1 - calculate_intersection_point(geometry.r_inner[0], p),
             atol=1e-5,
         )
+
+
+def test_single_sobolev_line_impact_parameter_intensity() -> None:
+    """Verify Lucy (1999), Eq. 26 for rays crossing and missing one line.
+
+    Regime: one homologous shell, no electron scattering, and a sharp photosphere.
+    Verification: the analytic Sobolev attenuation and source term on each ray.
+    """
+    time_explosion = 1.0e5  # s
+    radius_photosphere = 1.0e14  # cm
+    radius_outer = 2.0e14  # cm
+    temperature_inner = 1.0e4  # K
+    frequency = 1.04e15  # Hz
+    optical_depth = 1.2
+    n_impact_parameters = 9
+    geometry = HomologousRadial1DGeometry(
+        np.array([radius_photosphere]) * u.cm / (time_explosion * u.s),
+        np.array([radius_outer]) * u.cm / (time_explosion * u.s),
+        None,
+        None,
+        time_explosion * u.s,
+    ).to_numba()
+    # The second line is below the frequency range encountered by these rays.
+    line_frequencies = np.array([1.0e15, 0.5e15])
+    tau_sobolev = np.array([[optical_depth], [0.0]])
+    opacity_state = OpacityStateNumba(
+        np.zeros(1),
+        np.full(1, temperature_inner),
+        line_frequencies,
+        tau_sobolev,
+        np.zeros((1, 1)),
+        np.zeros(1, dtype=np.int64),
+        np.zeros(1, dtype=np.int64),
+        np.zeros(1, dtype=np.int64),
+        np.zeros(1, dtype=np.int64),
+        np.zeros(1, dtype=np.int64),
+    )
+    source_intensity = 0.3 * intensity_black_body(
+        line_frequencies[0], temperature_inner
+    )
+    attenuated_source = np.array(
+        [source_intensity * -np.expm1(-optical_depth), 0.0]
+    )
+
+    _, weighted_intensities = formal_integral_numba.NumbaFormalIntegrator(
+        geometry, time_explosion, opacity_state
+    ).formal_integral(
+        temperature_inner,
+        np.array([frequency]),
+        attenuated_source,
+        np.zeros(2),
+        np.zeros(2),
+        tau_sobolev,
+        np.zeros(1),
+        n_impact_parameters,
+    )
+
+    photospheric_p = 0.5e14  # cm; the resonance is in front of the photosphere
+    emitting_p = 1.5e14  # cm; the resonance is on an off-photosphere ray
+    missing_p = 1.75e14  # cm; the resonance plane misses the ejecta
+    photospheric_z = np.sqrt(radius_photosphere**2 - photospheric_p**2)
+    initial_intensity = intensity_black_body(
+        frequency * (1 - photospheric_z * C_INV / time_explosion),
+        temperature_inner,
+    )
+    # Lucy (1999), Eq. 26: p I_out = p [I_in exp(-tau) + S(1 - exp(-tau))].
+    expected = np.array(
+        [
+            photospheric_p
+            * (
+                initial_intensity * np.exp(-optical_depth)
+                + attenuated_source[0]
+            ),
+            emitting_p * attenuated_source[0],
+            0.0,
+        ]
+    )
+    ntest.assert_allclose(
+        weighted_intensities[0, [2, 6, 7]], expected, rtol=1e-12, atol=0
+    )
