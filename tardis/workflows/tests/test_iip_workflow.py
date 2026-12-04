@@ -1051,11 +1051,11 @@ def test_iip_outer_shell_population_cutoff_second_iteration_opacity(
 
 
 @pytest.mark.full_tests
-def test_iip_complex_model_first_iteration_matches_ctardis(
+def test_iip_complex_model_plasma_and_transport_match_ctardis(
     tardis_regression_path: Path,
     ctardis_reference_path: Path,
 ) -> None:
-    """One iteration of a 19-element Type IIP model reproduces C-TARDIS.
+    """Compare the first plasma update and second transport pass with ct19.
 
     Claim: After one Monte Carlo iteration and thermal solve, T_rad, W, T_e,
     n_e and the H I populations agree with C-TARDIS (ct19) run on the same
@@ -1065,6 +1065,11 @@ def test_iip_complex_model_first_iteration_matches_ctardis(
     lines amplify that T_rad difference about 14-fold in the H I ground
     state, which agrees to 10 % (8 % at the ionization front in shell 4,
     4 % elsewhere); excited H I levels agree to 5 %.
+
+    Verify the second pass using shell radiation temperatures and dilution
+    factors estimated from packet paths before damping. Each code evolves
+    its own plasma and uses its own transport inputs. The tolerances allow
+    for both codes' different histories and the smaller TARDIS packet sample.
     """
     config = Configuration.from_yaml(
         "tardis/workflows/tests/data/ctardis_complex.yml"
@@ -1077,6 +1082,7 @@ def test_iip_complex_model_first_iteration_matches_ctardis(
     # 2.1e7 packets, as in the ct19 run, need all available threads.
     config.montecarlo.nthreads = numba.config.NUMBA_NUM_THREADS
     workflow = TypeIIPWorkflow(config)
+    workflow.show_progress_bars = False
     workflow.run()
     plasma = workflow.plasma_solver
     reference_path = ctardis_reference_path / "ctardis_complex"
@@ -1089,7 +1095,9 @@ def test_iip_complex_model_first_iteration_matches_ctardis(
             err_msg=name,
         )
     ions = plasma.ion_number_density
-    reference_ions = pd.read_hdf(reference_path / "ion_number_density.h5", key="data")
+    reference_ions = pd.read_hdf(
+        reference_path / "ion_number_density.h5", key="data"
+    )
     np.testing.assert_allclose(
         ions.loc[(1, 0)] / ions.loc[1].sum(),
         reference_ions.loc[(1, 0)] / reference_ions.loc[1].sum(),
@@ -1104,4 +1112,30 @@ def test_iip_complex_model_first_iteration_matches_ctardis(
         reference_levels.loc[(1, 0)].iloc[1:],
         rtol=5e-2,
         err_msg="excited H I levels",
+    )
+
+    # Undamped ct19 estimates from update-02.partial/radiation_update.npz
+    # of the ten-update diagnostic run (10 million packets per pass).
+    transport_reference = pd.read_csv(
+        reference_path / "second_transport.csv", index_col="shell"
+    )
+    assert workflow.completed_iterations == 1
+    estimates, _ = workflow.get_convergence_estimates()
+    # The archived 10-million-packet runs differed by up to 1% in T_rad
+    # and 3.6% in W. Four 250k-packet TARDIS replays showed up to 1.6%
+    # and 5.9% sampling scatter, respectively. Scaling by N**-0.5 gives
+    # about 0.8% and 3% for the million-packet pass.
+    np.testing.assert_allclose(
+        estimates["t_radiative"].to_value(u.K),
+        transport_reference["radiation_temperature_K"],
+        rtol=0.02,
+        atol=0.0,
+        err_msg="second-pass radiation temperature",
+    )
+    np.testing.assert_allclose(
+        estimates["dilution_factor"],
+        transport_reference["dilution_factor"],
+        rtol=0.03,
+        atol=0.0,
+        err_msg="second-pass dilution factor",
     )
