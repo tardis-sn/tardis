@@ -426,9 +426,11 @@ def expand_species_list(species_list):
     full_species_list = []
     for species in species_list:
         if "-" in species:
-            element, ion_range = species.split(" ")
-            first_ion_numeral, last_ion_numeral = map(
-                roman_to_int, ion_range.partition("-")[::2]
+            element, ion_range = species.split(None, 1)
+            first_str, _, last_str = ion_range.partition("-")
+            first_ion_numeral, last_ion_numeral = (
+                roman_to_int(first_str.strip()),
+                roman_to_int(last_str.strip()),
             )
             for ion_number in range(first_ion_numeral, last_ion_numeral + 1):
                 full_species_list.append(

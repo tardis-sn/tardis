@@ -105,6 +105,10 @@ class TestPlotUtil:
                 ["Fe II", "Ca", "Si I", "Si II", "Si III", "Si IV", "Si V"],
             ),
             (
+                ["Fe II", "Ca", "Si I - V"],
+                ["Fe II", "Ca", "Si I", "Si II", "Si III", "Si IV", "Si V"],
+            ),
+            (
                 ["Fe II", "Ca", "Si III-V"],
                 ["Fe II", "Ca", "Si III", "Si IV", "Si V"],
             ),
