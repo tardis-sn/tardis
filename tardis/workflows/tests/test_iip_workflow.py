@@ -235,6 +235,53 @@ def test_type_iip_workflow_initial_plasma_regression(
         )
 
 
+def test_iip_packet_emission_uses_spontaneous_recombination_cooling(
+    type_iip_workflow: TypeIIPWorkflow,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep free-bound packet weights fixed when only stimulated cooling changes."""
+    workflow = type_iip_workflow
+    plasma = workflow.plasma_solver
+    monkeypatch.setattr(
+        workflow,
+        "_thermal_balance_evaluation",
+        SimpleNamespace(
+            continuum_coefficients=workflow._continuum_coefficients,
+            level_to_continuum_saha_factor=workflow._level_to_continuum_saha_factor,
+        ),
+        raising=False,
+    )
+    continuum_index = plasma.level2continuum_idx.index
+    stimulated_cooling = np.zeros(
+        (len(continuum_index), len(plasma.electron_densities))
+    )
+    workflow.solve_continuum_state(
+        {"stim_recomb_cooling_estimator": stimulated_cooling}
+    )
+    spontaneous_state = workflow.continuum_macro_atom_state
+    assert np.all(
+        spontaneous_state.radiative_recombination_cooling_probability > 0
+    )
+
+    stimulated_cooling[continuum_index.get_loc((1, 0, 1))] = 1e-10
+    workflow.solve_continuum_state(
+        {"stim_recomb_cooling_estimator": stimulated_cooling}
+    )
+    updated_state = workflow.continuum_macro_atom_state
+    np.testing.assert_allclose(
+        updated_state.radiative_recombination_cooling_probability,
+        spontaneous_state.radiative_recombination_cooling_probability,
+        rtol=1e-12,
+        atol=0.0,
+    )
+    np.testing.assert_allclose(
+        updated_state.radiative_recombination_cooling_array,
+        spontaneous_state.radiative_recombination_cooling_array,
+        rtol=1e-12,
+        atol=0.0,
+    )
+
+
 def test_thermal_balance_residual_delegates_to_evaluator() -> None:
     """Map a two-shell thermal-balance candidate to evaluator quantities.
 
