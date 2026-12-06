@@ -1,5 +1,11 @@
 ## Changelog
 
+### release-2026.12.06 (2026/12/03 12:19)
+- [3855](https://github.com/tardis-sn/tardis/pull/3855) Adds a warning if stimulated emission factor goes negative (3855) (@andrewfullard)
+- [3853](https://github.com/tardis-sn/tardis/pull/3853) Thermal balance solver: Early stopping, looser limits and rejecting a bad trial (3853) (@andrewfullard)
+- [3835](https://github.com/tardis-sn/tardis/pull/3835) MC refactor first slice (3835) (@andrewfullard)
+- [3836](https://github.com/tardis-sn/tardis/pull/3836) Full IIP comparison (3836) (@andrewfullard)
+- [3852](https://github.com/tardis-sn/tardis/pull/3852) Post-release 2026.11.29 (3852) (@tardis-bot)
 ### release-2026.11.29 (2026/11/28 20:43)
 - [3851](https://github.com/tardis-sn/tardis/pull/3851) Pre-release 2026.11.29 (3851) (@tardis-bot)
 - [3775](https://github.com/tardis-sn/tardis/pull/3775) GSOC Issues /prs auto close (3775) (@atharva-2001)
