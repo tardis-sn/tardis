@@ -1,0 +1,18 @@
+tardis.transport.montecarlo.kernels package
+===========================================
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 4
+
+   tardis.transport.montecarlo.kernels.configuration_enums
+
+Module contents
+---------------
+
+.. automodule:: tardis.transport.montecarlo.kernels
+   :members:
+   :show-inheritance:
+   :undoc-members:
