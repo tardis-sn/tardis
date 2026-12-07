@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../../../_static/tardis_logo.ico"/>
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=cb33a2fe"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7f9071d2"></script>
       <script src="../../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -4489,7 +4489,7 @@ class BoundFreeThermalRates:
         stimulated_recombination_estimator: pd.DataFrame | None = None,
     ) -&gt; pd.DataFrame:
         &quot;&quot;&quot;Calculate free-bound cooling rates for each recombining level.&quot;&quot;&quot;
-        # Lucy 03 eq 59
+        # Lucy (2003), Eq. (33): spontaneous free-bound cooling.
         nu_i = self.photoionization_cross_sections.nu.groupby(
             level=[0, 1, 2]
         ).first()
@@ -4555,6 +4555,7 @@ class BoundFreeThermalRates:
             * ion_cooling_factor
         )
 
+        # Lucy (2003), Eq. (59): include stimulated cooling for thermal balance.
         if stimulated_recombination_estimator is not None:
             stimulated_recombination_cooling_rate = (
                 stimulated_recombination_estimator
@@ -4810,7 +4811,7 @@ class CollisionalBoundThermalRates:
         upper_level_number_density = level_population.loc[upper_index]
 
         ### HEATING
-        # Lucy 03 eq 33 &quot;similar&quot;
+        # Lucy (2003), Section 6.4: the de-excitation counterpart to Eq. (31).
 
         heating_rate = (
             electron_density.cgs.value
@@ -4823,7 +4824,7 @@ class CollisionalBoundThermalRates:
         ).sum(axis=0)
 
         ### COOLING
-        # Lucy 03 eq 33 &quot;similar&quot;
+        # Lucy (2003), Eq. (31): collisional excitation cooling.
 
         cooling_rate = (
             electron_density.cgs.value

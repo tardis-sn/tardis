@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../../_static/tardis_logo.ico"/>
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=cb33a2fe"></script>
+      <script src="../../../../_static/documentation_options.js?v=7f9071d2"></script>
       <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -4403,7 +4403,6 @@ class ContinuumMacroAtomState:
         level_number_density: pd.DataFrame,
         electron_densities: pd.Series,
         t_electrons: npt.ArrayLike,
-        stimulated_recombination_cooling_estimator: pd.DataFrame | None = None,
     ) -&gt; ContinuumMacroAtomState:
         &quot;&quot;&quot;Format accepted equilibrium rates for continuum macro atoms.
 
@@ -4427,8 +4426,6 @@ class ContinuumMacroAtomState:
             Electron number densities for each shell.
         t_electrons : numpy.typing.ArrayLike
             Electron temperatures for each shell.
-        stimulated_recombination_cooling_estimator : pandas.DataFrame, optional
-            Estimated stimulated-recombination cooling, if available.
 
         Returns
         -------
@@ -4553,13 +4550,14 @@ class ContinuumMacroAtomState:
             * electron_densities.to_numpy()
             * threshold_energy.loc[photo_ion_index].to_numpy()[:, None]
         )
-        recombination_cooling = BoundFreeThermalRates(
+        # Lucy (2003), Eqs. (33)-(35): use spontaneous free-bound cooling.
+        # Stimulated recombination is accounted for by reduced absorption.
+        spontaneous_recombination_cooling = BoundFreeThermalRates(
             photo_ion_cross_sections
         ).calculate_cooling_rate(
             ion_number_density,
             electron_distribution,
             level_to_continuum_saha_factor,
-            stimulated_recombination_cooling_estimator,
         )
 
         excitation_total, excitation_array = _normalize_cooling_rates(
@@ -4569,7 +4567,7 @@ class ContinuumMacroAtomState:
             ionization_cooling
         )
         recombination_total, recombination_array = _normalize_cooling_rates(
-            recombination_cooling
+            spontaneous_recombination_cooling
         )
         free_free_solver = FreeFreeThermalRates()
         free_free_factor = free_free_solver.heating_factor(
