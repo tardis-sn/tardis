@@ -63,6 +63,7 @@ from tardis.plasma.equilibrium.thermal_balance import (
     ElectronThermalBalanceSolver,
     ThermalBalanceSolver,
 )
+from tardis.plasma.properties.ion_population import RadiationFieldCorrection
 from tardis.plasma.radiation_field import DilutePlanckianRadiationField
 from tardis.simulation.convergence import ConvergenceSolver
 from tardis.spectrum.base import SpectrumSolver
@@ -83,6 +84,8 @@ logger = logging.getLogger(__name__)
 
 # Relative n_e convergence threshold of the initial ionization solve.
 INITIAL_ELECTRON_NUMBER_DENSITY_CONVERGENCE_THRESHOLD = 1e-10
+# The ionization-energy table indexes the H I threshold by the upper ion.
+IIP_CHI_0_SPECIES = (1, 1)
 
 
 class TypeIIPWorkflow:
@@ -102,6 +105,7 @@ class TypeIIPWorkflow:
         - Hydrogen is the traditional NLTE species with others treated in dilute-LTE
         - The plasma is created in LTE first to bootstrap the NLTE plasma
         - Hydrogen is locked in case B recombination
+        - The nebular radiation field correction uses the H I ionization threshold
 
         Parameters
         ----------
@@ -170,6 +174,9 @@ class TypeIIPWorkflow:
             "tardis.plasma.properties.property_collections",
             configuration,
             allow_continuum=True,
+        )
+        factory.property_kwargs[RadiationFieldCorrection]["chi_0_species"] = (
+            IIP_CHI_0_SPECIES
         )
 
         # force hydrogen Lymann photoion x-sect to 0.0
@@ -890,6 +897,7 @@ class TypeIIPWorkflow:
                 plasma.level_boltzmann_factor.copy(deep=True),
                 plasma.partition_function.copy(deep=True),
                 self.configuration.plasma.get("delta_treatment", None),
+                chi_0_species=IIP_CHI_0_SPECIES,
             ),
         )
 

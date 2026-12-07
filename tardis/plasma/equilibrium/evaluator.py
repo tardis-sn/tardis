@@ -537,7 +537,8 @@ class PlasmaEquilibriumEvaluator:
         dilution_factor = self.dilute_radiation.dilution_factor
         beta_radiation = BetaRadiation(None).calculate(radiation_temperature)
         radiation_field_correction = RadiationFieldCorrection(
-            delta_treatment=self.dilute_radiation.delta_treatment
+            delta_treatment=self.dilute_radiation.delta_treatment,
+            chi_0_species=self.dilute_radiation.chi_0_species,
         ).calculate(
             dilution_factor,
             self.ionization_data,
