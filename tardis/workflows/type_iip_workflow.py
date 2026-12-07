@@ -337,15 +337,6 @@ class TypeIIPWorkflow:
         plasma = self.plasma_solver
         self._continuum_coefficients = continuum_coefficients
         self._level_to_continuum_saha_factor = level_to_continuum_saha_factor
-        stimulated_cooling = None
-        if self._continuum_estimators is not None:
-            stimulated_cooling = pd.DataFrame(
-                np.asarray(
-                    self._continuum_estimators["stim_recomb_cooling_estimator"]
-                ),
-                index=plasma.level2continuum_idx.index,
-                columns=plasma.level_number_density.columns,
-            )
         self.continuum_macro_atom_state = (
             ContinuumMacroAtomState.from_equilibrium(
                 plasma.atomic_data,
@@ -357,7 +348,6 @@ class TypeIIPWorkflow:
                 plasma.level_number_density,
                 plasma.electron_densities,
                 plasma.t_electrons,
-                stimulated_cooling,
             )
         )
         self.continuum_opacity_state = ContinuumOpacityState.from_equilibrium(

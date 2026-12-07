@@ -135,7 +135,7 @@ class AnalyticPhotoionizationRateSolver:
             photoionization_rate_coeff * fractional_level_population
         )
 
-        # Lucy 2003 Eq 20
+        # Lucy (2003), Eq. (13): spontaneous recombination per ion.
         spontaneous_recombination_rate = (
             spontaneous_recombination_rate_coeff
             * level_to_continuum_saha_factor

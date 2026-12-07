@@ -1,8 +1,7 @@
-# One Type IIP iteration of a 30-shell hydrogen-rich model with 19 elements,
-# compared with C-TARDIS (ct19) in test_iip_workflow.py. T_rad and W are
-# damped by 0.5 and packets start from the relativistic inner boundary, as in
-# ct19. Only the first iteration is compared; the second, final iteration
-# uses few packets because it does not change the plasma.
+# A 30-shell hydrogen-rich Type IIP model with 19 elements, compared with
+# C-TARDIS (ct19) after the first plasma update and the second transport pass.
+# T_rad and W are damped by 0.5 and packets start from the relativistic inner
+# boundary, as in ct19.
 tardis_config_version: v1.0
 
 supernova:
@@ -71,7 +70,7 @@ plasma:
 montecarlo:
   seed: 23111963
   no_of_packets: 2.1e+7
-  last_no_of_packets: 1.0e+4
+  last_no_of_packets: 1.0e+6
   iterations: 2
   enable_full_relativity: true
   convergence_strategy:
