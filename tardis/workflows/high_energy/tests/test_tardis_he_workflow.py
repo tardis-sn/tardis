@@ -1,5 +1,8 @@
+from pathlib import Path
+
 import pytest
 from numpy.testing import assert_allclose
+from pandas.testing import assert_frame_equal
 
 from tardis.transport.montecarlo.progress_bars import (
     packet_pbar,
@@ -50,6 +53,39 @@ def test_he_workflow_initializes_packet_progress_bar(
 
     assert packet_pbar.total == run_params["number_of_packets"]
     assert packet_pbar.n == run_params["number_of_packets"]
+
+
+def test_he_workflow_resumes_checkpoint(
+    he_workflow_instance_session: TARDISHEWorkflow,
+    he_workflow_minimal_run_params: dict[str, object],
+    tmp_path: Path,
+) -> None:
+    """Verify the workflow's checkpoint and input matching contract.
+
+    Claim: The workflow restores committed outputs for the original inputs
+    and rejects a checkpoint when the packet source seed is different.
+    Regime: Ten packets with detailed opacity for each of the four ejecta
+    configurations, resumed from a completed run in the same environment.
+    Verification: Use the original run as a reproducibility reference.
+    Compare all data frames, including their labels, exactly. Then change
+    only the seed and require the input mismatch error.
+    """
+    params = he_workflow_minimal_run_params | {"number_of_packets": 10}
+    checkpoint = tmp_path / "gamma.npz"
+    original = he_workflow_instance_session.run(
+        **params, checkpoint_path=checkpoint
+    )
+    resumed = he_workflow_instance_session.run(
+        **params, checkpoint_path=checkpoint, resume=True
+    )
+    for field in original.hdf_properties:
+        assert_frame_equal(
+            getattr(resumed, field), getattr(original, field), check_exact=True
+        )
+    with pytest.raises(ValueError, match="does not match"):
+        he_workflow_instance_session.run(
+            **(params | {"seed": 1994}), checkpoint_path=checkpoint, resume=True
+        )
 
 
 @pytest.mark.parametrize(

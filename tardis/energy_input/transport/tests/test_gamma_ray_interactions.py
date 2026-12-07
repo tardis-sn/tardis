@@ -93,7 +93,9 @@ def test_compton_scatter(basic_gamma_ray: GXPacket) -> None:
         basic_gamma_ray.time_start,
     )
 
-    scattered_direction = compton_scatter(basic_gamma_ray, compton_angle)
+    scattered_direction = compton_scatter(
+        basic_gamma_ray, compton_angle, np.random.default_rng(1963)
+    )
     scattered_comoving_direction = angle_aberration_gamma(
         scattered_direction,
         basic_gamma_ray.location,
@@ -122,7 +124,9 @@ def test_compton_scatter_preserves_unit_direction(
     basic_gamma_ray.direction = np.array([0.8, 0.6, 0.0])
     basic_gamma_ray.time_start = 2.0e5
 
-    scattered_direction = compton_scatter(basic_gamma_ray, 0.5)
+    scattered_direction = compton_scatter(
+        basic_gamma_ray, 0.5, np.random.default_rng(1963)
+    )
     scattered_comoving_direction = angle_aberration_gamma(
         scattered_direction,
         basic_gamma_ray.location,
@@ -137,19 +141,17 @@ def test_compton_scatter_preserves_unit_direction(
     )
 
 
-def test_pair_creation(basic_gamma_ray):
+def test_pair_creation(basic_gamma_ray: GXPacket) -> None:
     """
 
     Parameters
     ----------
     basic_gamma_ray : GammaRay object
     """
-    np.random.seed(2)
-
     initial_direction = basic_gamma_ray.direction
     basic_gamma_ray.nu_cmf = 2 * ELECTRON_MASS_ENERGY_KEV / H_CGS_KEV
 
-    pair_creation_packet(basic_gamma_ray)
+    pair_creation_packet(basic_gamma_ray, np.random.default_rng(2))
 
     npt.assert_almost_equal(
         basic_gamma_ray.nu_cmf, ELECTRON_MASS_ENERGY_KEV / H_CGS_KEV
@@ -167,8 +169,11 @@ def test_pair_creation(basic_gamma_ray):
     ],
 )
 def test_scatter_type(
-    compton_opacity, photoabsorption_opacity, total_opacity, expected
-):
+    compton_opacity: float,
+    photoabsorption_opacity: float,
+    total_opacity: float,
+    expected: GXPacketStatus,
+) -> None:
     """Test the scattering type
 
     Parameters
@@ -180,6 +185,9 @@ def test_scatter_type(
         Expected parameters
     """
     actual = scatter_type(
-        compton_opacity, photoabsorption_opacity, total_opacity
+        compton_opacity,
+        photoabsorption_opacity,
+        total_opacity,
+        np.random.default_rng(1963),
     )
     assert actual == expected

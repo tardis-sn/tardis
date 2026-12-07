@@ -220,11 +220,13 @@ def test_klein_nishina(energy, theta_C):
     npt.assert_almost_equal(actual, expected)
 
 
-def test_get_perpendicular_vector():
+def test_get_perpendicular_vector() -> None:
     """Test the perpendicular vector calculation"""
     input_vector = np.array([0.3, 0.4, 0.5])
 
-    random_perpendicular_vector = get_perpendicular_vector(input_vector)
+    random_perpendicular_vector = get_perpendicular_vector(
+        input_vector, np.random.default_rng(1963)
+    )
 
     dot_product = np.dot(input_vector, random_perpendicular_vector)
 

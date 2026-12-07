@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -7,9 +8,14 @@ from tardisbase.testing.regression_data.regression_data import RegressionData
 import tardis.energy_input.transport.gamma_packet_loop as gamma_loop_module
 from tardis.conftest import sync_ndarray_assert_allclose
 from tardis.energy_input.transport.gamma_packet_loop import (
-    gamma_packet_loop,
     get_compton_energy_loss_fraction,
     process_packet_path,
+)
+from tardis.energy_input.transport.gamma_ray_evolution import (
+    GammaRayEvolution,
+    GammaRayTimeGrid,
+    create_packet_rng,
+    gamma_packet_loop,
 )
 from tardis.energy_input.transport.gamma_ray_grid import (
     calculate_distance_radial,
@@ -28,6 +34,7 @@ from tardis.energy_input.transport.GXPacket import (
     GXPacketStatus,
 )
 from tardis.energy_input.util import (
+    C_CGS,
     ELECTRON_MASS_ENERGY_KEV,
     H_CGS_KEV,
     doppler_factor_3d,
@@ -300,23 +307,20 @@ def test_gamma_scatter_type(
     total_opacity: float,
     expected: GXPacketStatus,
 ) -> None:
-    np.random.seed(seed)
-
     actual = scatter_type(
         compton_opacity,
         photoabsorption_opacity,
         total_opacity,
+        create_packet_rng(seed),
     )
 
     assert actual == expected
 
 
-def test_gamma_compton_fraction_artis(
-    set_seed_fixture, regression_data
-) -> None:
-    set_seed_fixture(1963)
-
-    angle, fraction = get_compton_fraction_artis(1000.0)
+def test_gamma_compton_fraction_artis(regression_data: RegressionData) -> None:
+    angle, fraction = get_compton_fraction_artis(
+        1000.0, create_packet_rng(1963)
+    )
 
     sync_ndarray_assert_allclose(
         regression_data, np.array([angle, fraction]), rtol=RTOL
@@ -325,27 +329,21 @@ def test_gamma_compton_fraction_artis(
 
 def test_gamma_compton_scatter(
     gamma_packet: GXPacket,
-    set_seed_fixture,
-    regression_data,
+    regression_data: RegressionData,
 ) -> None:
-    set_seed_fixture(1963)
-
-    actual = compton_scatter(gamma_packet, 0.5)
+    actual = compton_scatter(gamma_packet, 0.5, create_packet_rng(1963))
 
     sync_ndarray_assert_allclose(regression_data, actual, rtol=RTOL)
 
 
 def test_gamma_pair_creation_survives(
     gamma_packet: GXPacket,
-    set_seed_fixture,
-    regression_data,
+    regression_data: RegressionData,
 ) -> None:
     packet = gamma_packet
     packet.nu_cmf = 2.0 * ELECTRON_MASS_ENERGY_KEV / H_CGS_KEV
     packet.nu_rf = packet.nu_cmf
-    set_seed_fixture(2)
-
-    actual = pair_creation_packet(packet)
+    actual = pair_creation_packet(packet, create_packet_rng(2))
 
     assert actual.status == GXPacketStatus.IN_PROCESS
     sync_ndarray_assert_allclose(
@@ -360,12 +358,14 @@ def test_gamma_pair_creation_survives(
 
 def test_gamma_process_packet_path_photoabsorption(
     gamma_packet: GXPacket,
-    regression_data,
+    regression_data: RegressionData,
 ) -> None:
     packet = gamma_packet
     packet.status = GXPacketStatus.PHOTOABSORPTION
 
-    actual, ejecta_energy_gained = process_packet_path(packet)
+    actual, ejecta_energy_gained = process_packet_path(
+        packet, create_packet_rng(1963)
+    )
 
     assert actual.status == GXPacketStatus.PHOTOABSORPTION
     sync_ndarray_assert_allclose(
@@ -375,14 +375,13 @@ def test_gamma_process_packet_path_photoabsorption(
 
 def test_gamma_process_packet_path_pair_creation(
     gamma_packet: GXPacket,
-    set_seed_fixture,
-    regression_data,
+    regression_data: RegressionData,
 ) -> None:
     packet = gamma_packet
     packet.status = GXPacketStatus.PAIR_CREATION
-    set_seed_fixture(1963)
-
-    actual, ejecta_energy_gained = process_packet_path(packet)
+    actual, ejecta_energy_gained = process_packet_path(
+        packet, create_packet_rng(1963)
+    )
 
     assert actual.status == GXPacketStatus.PAIR_CREATION
     sync_ndarray_assert_allclose(
@@ -396,14 +395,13 @@ def test_gamma_process_packet_path_pair_creation(
 
 def test_gamma_process_packet_path_compton(
     gamma_packet: GXPacket,
-    set_seed_fixture,
-    regression_data,
+    regression_data: RegressionData,
 ) -> None:
     packet = gamma_packet
     packet.status = GXPacketStatus.COMPTON_SCATTER
-    set_seed_fixture(1963)
-
-    actual, ejecta_energy_gained = process_packet_path(packet)
+    actual, ejecta_energy_gained = process_packet_path(
+        packet, create_packet_rng(1963)
+    )
 
     assert actual.status == GXPacketStatus.PHOTOABSORPTION
     sync_ndarray_assert_allclose(
@@ -787,6 +785,7 @@ def test_gamma_packet_loop_scattered_escape_numba_disabled(
 
     def process_packet_path_as_pair_creation(
         packet: GXPacket,
+        rng: np.random.Generator,
     ) -> tuple[GXPacket, float]:
         packet.status = GXPacketStatus.PAIR_CREATION
         return packet, 0.0
@@ -829,3 +828,236 @@ def test_gamma_packet_loop_scattered_escape_numba_disabled(
         total_energy,
         rtol=RTOL,
     )
+
+
+@pytest.mark.parametrize("boundaries", [[1.0, 1.0], [2.0, 1.0], [1.0, np.inf]])
+def test_gamma_time_grid_rejects_invalid_boundaries(
+    boundaries: list[float],
+) -> None:
+    """Reject a grid that cannot define consecutive physical intervals.
+
+    Claim: Physical time boundaries must be finite and strictly increasing.
+    Regime: Two boundaries in seconds, with a duplicate, reversal, or infinity.
+    Verification: Each invalid ordering is specified directly. Grid creation
+    must raise ValueError before propagation. No numerical tolerance applies.
+    """
+    with pytest.raises(ValueError, match="strictly increasing"):
+        GammaRayTimeGrid(np.array(boundaries), np.array([1.0]))
+
+
+@pytest.fixture
+def transparent_two_step_evolution(
+    gamma_packet_collection: GXPacketCollection,
+    gamma_loop_arrays: dict[str, np.ndarray],
+) -> GammaRayEvolution:
+    """Set up two 1000 keV outward packets in a transparent shell.
+
+    Both start at radius 1e14 cm. Packet 1 starts at 120000 s and packet 0
+    starts at the next boundary, 120010 s. The final boundary is at 150000 s.
+    Reversing their identity and emission order exposes admission by input
+    order instead of physical time.
+    """
+    initial = gamma_packet_collection
+    packets = GXPacketCollection(
+        np.repeat(initial.location, 2, axis=1),
+        np.repeat(initial.direction, 2, axis=1),
+        np.repeat(initial.energy_rf, 2),
+        np.repeat(initial.energy_cmf, 2),
+        np.repeat(initial.nu_rf, 2),
+        np.repeat(initial.nu_cmf, 2),
+        np.repeat(initial.status, 2),
+        np.repeat(initial.shell, 2),
+        np.array([1.2001e5, 1.2e5]),
+        np.array([1, 0]),
+        np.repeat(initial.source_isotopes, 2),
+        np.array([2, 1963], dtype=np.int64),
+    )
+    gamma_loop_arrays["times"] = np.array([1.2e5, 1.2001e5, 1.5e5])
+    gamma_loop_arrays["effective_time_array"] = np.array([1.20005e5, 1.35e5])
+    gamma_loop_arrays["dt_array"] = np.diff(gamma_loop_arrays["times"])
+    gamma_loop_arrays["packets_info_array"] = np.zeros((2, 8))
+    return GammaRayEvolution(
+        packets,
+        grey_opacity=0.0,
+        photoabsorption_opacity_type="tardis",
+        pair_creation_opacity_type="tardis",
+        **gamma_loop_arrays,
+    )
+
+
+def test_gamma_step_admits_packets_at_their_emission_interval(
+    transparent_two_step_evolution: GammaRayEvolution,
+) -> None:
+    """Keep a future emission pending and carry the live early packet forward.
+
+    Claim: Only the early packet enters the first census, and both escape
+    during the second interval.
+    Regime: A transparent shell with a 10 s first interval shorter than the
+    early packet's flight to the outer boundary. The late packet is emitted
+    exactly at the start of the second interval.
+    Verification: Derive expected admissions from the half-open time grid and
+    compare identities, statuses, and empty tallies exactly. This catches
+    early admission or premature termination at the first boundary.
+    """
+    evolution = transparent_two_step_evolution
+    assert evolution.advance_step()
+    assert evolution.boundary_idx == 1
+    np.testing.assert_array_equal(evolution.census_packet_idxs, [1])
+    np.testing.assert_array_equal(evolution.outputs[0], 0.0)
+    np.testing.assert_array_equal(evolution.outputs[2][0], 0.0)
+
+    assert evolution.advance_step()
+    np.testing.assert_array_equal(evolution.census_packet_idxs, [])
+    np.testing.assert_array_equal(
+        evolution.outputs[2][:, 1], GXPacketStatus.ESCAPED
+    )
+
+
+def test_gamma_escape_tally_uses_escape_interval(
+    transparent_two_step_evolution: GammaRayEvolution,
+) -> None:
+    """Verify that escape tallies use the escape interval's duration.
+
+    Claim: Both photons contribute to the second interval's count rate.
+    Regime: Two outward 1000 keV packets in a transparent shell escape during
+    the 29990 s second interval in the 500 to 1500 keV energy bin.
+    Verification: Compute two counts divided by 29990 s and by 1000 keV,
+    independently of the transport tally. Relative tolerance 1e-15 covers
+    float64 division and addition. All other bins must equal zero.
+    """
+    evolution = transparent_two_step_evolution
+    assert evolution.advance_step()
+    assert evolution.advance_step()
+    expected = np.zeros((3, 2))
+    # Two escaped packets, a 29990 s interval and a 1000 keV wide energy bin.
+    expected[1, 1] = 2.0 / (29990.0 * 1000.0)
+    np.testing.assert_allclose(
+        evolution.outputs[1],
+        expected,
+        rtol=1e-15,  # Allow roundoff from dividing before reduction.
+        atol=0.0,
+        err_msg="Escaped photons were not counted in the interval where they escaped",
+    )
+
+
+def test_gamma_census_preserves_analytic_free_flight_position(
+    transparent_two_step_evolution: GammaRayEvolution,
+    tmp_path: Path,
+) -> None:
+    """Verify the distance traveled to a time boundary.
+
+    Claim: A censused photon has advanced by c times the elapsed lab time.
+    Regime: A 1000 keV photon travels radially outward from 1e14 cm for
+    10 s through a transparent shell without reaching its outer boundary.
+    Verification: Compare the checkpoint clock exactly and the position to
+    the analytic displacement r0 + c * 10 s. Relative tolerance 1e-15 covers
+    roundoff from the float64 multiplication and addition. The transverse
+    components must remain exactly zero.
+    """
+    evolution = transparent_two_step_evolution
+    assert evolution.advance_step()
+    checkpoint = tmp_path / "boundary.npz"
+    evolution.save_checkpoint(checkpoint)
+    with np.load(checkpoint, allow_pickle=False) as archive:
+        assert archive["packet_time_start"][1] == 120010.0  # seconds
+        # One multiplication and addition in float64. Allow a few ULPs.
+        np.testing.assert_allclose(
+            archive["packet_location"][:, 1],
+            [1.0e14 + 10.0 * C_CGS, 0.0, 0.0],
+            rtol=1e-15,
+            atol=0.0,
+            err_msg="The censused packet did not travel one light flight to the boundary",
+        )
+
+
+def test_gamma_census_preserves_consumed_random_draw(
+    transparent_two_step_evolution: GammaRayEvolution,
+    tmp_path: Path,
+) -> None:
+    """Verify the RNG position saved at census.
+
+    Claim: The early photon consumes one optical-depth draw before census.
+    Regime: One admitted packet with seed 1963 reaches the time boundary
+    without an interaction in the transparent first interval.
+    Verification: Advance NumPy RandomState from the same seed by one draw
+    and compare the saved packet identity, MT19937 key, and cursor exactly.
+    This catches an omitted draw, an extra draw, or reseeding at census.
+    """
+    evolution = transparent_two_step_evolution
+    assert evolution.advance_step()
+    checkpoint = tmp_path / "boundary.npz"
+    evolution.save_checkpoint(checkpoint)
+    with np.load(checkpoint, allow_pickle=False) as archive:
+        # The independent legacy stream advances once, with no interaction.
+        expected_rng = np.random.RandomState(1963)
+        expected_rng.random()
+        _, key, position, _, _ = expected_rng.get_state()
+        np.testing.assert_array_equal(archive["rng_idxs"], [1])
+        np.testing.assert_array_equal(archive["rng_keys"], [key])
+        np.testing.assert_array_equal(archive["rng_positions"], [position])
+
+
+def test_gamma_step_checkpoint_continuation_is_bitwise_identical(
+    transparent_two_step_evolution: GammaRayEvolution,
+    tmp_path: Path,
+) -> None:
+    """Verify bitwise reproducibility across a checkpoint.
+
+    Claim: Saving and restoring at the first boundary preserves the solved
+    state and its continuation.
+    Regime: One live packet and one pending emission in a transparent shell.
+    The resumed and in-memory runs use the same numerical environment and
+    thread layout.
+    Verification: Compare the checkpoint bytes before and after load, then
+    compare final outputs to the uninterrupted run bit for bit. A numerically
+    close result is insufficient for this restart contract.
+    """
+    evolution = transparent_two_step_evolution
+    assert evolution.advance_step()
+    checkpoint = tmp_path / "boundary.npz"
+    evolution.save_checkpoint(checkpoint)
+    resumed = GammaRayEvolution.load_checkpoint(checkpoint)
+    roundtrip = tmp_path / "roundtrip.npz"
+    resumed.save_checkpoint(roundtrip)
+    assert roundtrip.read_bytes() == checkpoint.read_bytes()
+    assert resumed.advance_step()
+    assert evolution.advance_step()
+    assert not resumed.advance_step()
+    for actual, expected in zip(
+        resumed.outputs, evolution.outputs, strict=True
+    ):
+        assert actual.tobytes() == expected.tobytes()
+
+
+def test_gamma_step_rejects_invalid_tally_without_commit(
+    gamma_packet_collection: GXPacketCollection,
+    gamma_loop_arrays: dict[str, np.ndarray],
+    tmp_path: Path,
+) -> None:
+    """Verify rollback after a failed tally check.
+
+    Claim: A rejected interval leaves the solved clock and state intact.
+    Regime: One transparent flight with a deliberately nonfinite entry in
+    the step's total deposition tally.
+    Verification: Require the expected validation error and compare the
+    boundary index and saved state bytes before and after the attempt.
+    Exact equality detects any partial commit.
+    """
+    gamma_loop_arrays["total_energy"][0, 0] = np.nan
+    evolution = GammaRayEvolution(
+        gamma_packet_collection,
+        grey_opacity=0.0,
+        photoabsorption_opacity_type="tardis",
+        pair_creation_opacity_type="tardis",
+        **gamma_loop_arrays,
+    )
+    checkpoint = tmp_path / "boundary.npz"
+    evolution.save_checkpoint(checkpoint)
+    original = checkpoint.read_bytes()
+
+    with pytest.raises(ValueError, match="Nonfinite gamma-ray tally"):
+        evolution.advance_step()
+
+    assert evolution.boundary_idx == 0
+    evolution.save_checkpoint(checkpoint)
+    assert checkpoint.read_bytes() == original
