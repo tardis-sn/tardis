@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../../_static/tardis_logo.ico"/>
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=e86c54a7"></script>
+      <script src="../../../../_static/documentation_options.js?v=73a09fec"></script>
       <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -485,6 +485,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../physics_walkthrough/montecarlo/estimators.html#implementation">Implementation</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../physics_walkthrough/montecarlo/partial_absorbing_chain.html">Element-selected absorbing chains</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../physics_walkthrough/update_and_conv/update_and_conv.html">Updating Plasma and Convergence</a><ul>
@@ -1381,7 +1382,16 @@
 <li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.html#submodules">Submodules</a><ul>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html">tardis.opacities.macro_atom.absorbing_markov_chain module</a><ul>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#references">References</a></li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.AbsorbingChainResult"><code class="docutils literal notranslate"><span class="pre">AbsorbingChainResult</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.AbsorbingChainResult.macro_level_to_reduced_idx"><code class="docutils literal notranslate"><span class="pre">AbsorbingChainResult.macro_level_to_reduced_idx</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.AbsorbingChainResult.matrix"><code class="docutils literal notranslate"><span class="pre">AbsorbingChainResult.matrix</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.AbsorbingChainResult.reduced_to_macro_level_idx"><code class="docutils literal notranslate"><span class="pre">AbsorbingChainResult.reduced_to_macro_level_idx</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.AbsorbingChainResult.residual_probabilities"><code class="docutils literal notranslate"><span class="pre">AbsorbingChainResult.residual_probabilities</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.create_absorbing_probs"><code class="docutils literal notranslate"><span class="pre">create_absorbing_probs()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.solve_cell_full"><code class="docutils literal notranslate"><span class="pre">solve_cell_full()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.absorbing_markov_chain.html#tardis.opacities.macro_atom.absorbing_markov_chain.solve_cell_partial"><code class="docutils literal notranslate"><span class="pre">solve_cell_partial()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.opacities.macro_atom.base.html">tardis.opacities.macro_atom.base module</a><ul>
@@ -1611,6 +1621,7 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.assembly.base.html#tardis.plasma.assembly.base.PlasmaSolverFactory.continuum_interaction_species"><code class="docutils literal notranslate"><span class="pre">PlasmaSolverFactory.continuum_interaction_species</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.assembly.base.html#tardis.plasma.assembly.base.PlasmaSolverFactory.continuum_interaction_species_multi_index"><code class="docutils literal notranslate"><span class="pre">PlasmaSolverFactory.continuum_interaction_species_multi_index</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.assembly.base.html#tardis.plasma.assembly.base.PlasmaSolverFactory.delta_treatment"><code class="docutils literal notranslate"><span class="pre">PlasmaSolverFactory.delta_treatment</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.assembly.base.html#tardis.plasma.assembly.base.PlasmaSolverFactory.electron_number_density_convergence_threshold"><code class="docutils literal notranslate"><span class="pre">PlasmaSolverFactory.electron_number_density_convergence_threshold</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.assembly.base.html#tardis.plasma.assembly.base.PlasmaSolverFactory.excitation_analytical_approximation"><code class="docutils literal notranslate"><span class="pre">PlasmaSolverFactory.excitation_analytical_approximation</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.assembly.base.html#tardis.plasma.assembly.base.PlasmaSolverFactory.heating_rate_data_file"><code class="docutils literal notranslate"><span class="pre">PlasmaSolverFactory.heating_rate_data_file</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.assembly.base.html#tardis.plasma.assembly.base.PlasmaSolverFactory.helium_treatment"><code class="docutils literal notranslate"><span class="pre">PlasmaSolverFactory.helium_treatment</span></code></a></li>
@@ -1814,6 +1825,7 @@
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html">tardis.plasma.equilibrium.evaluator module</a><ul>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.IntermediateThermalState"><code class="docutils literal notranslate"><span class="pre">IntermediateThermalState</span></code></a><ul>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.IntermediateThermalState.collisional_ionization_rate_coefficient"><code class="docutils literal notranslate"><span class="pre">IntermediateThermalState.collisional_ionization_rate_coefficient</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.IntermediateThermalState.collisional_rate_coefficients"><code class="docutils literal notranslate"><span class="pre">IntermediateThermalState.collisional_rate_coefficients</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.IntermediateThermalState.continuum_coefficients"><code class="docutils literal notranslate"><span class="pre">IntermediateThermalState.continuum_coefficients</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.IntermediateThermalState.continuum_rate_coefficients"><code class="docutils literal notranslate"><span class="pre">IntermediateThermalState.continuum_rate_coefficients</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.IntermediateThermalState.level_to_continuum_saha_factor"><code class="docutils literal notranslate"><span class="pre">IntermediateThermalState.level_to_continuum_saha_factor</span></code></a></li>
@@ -1837,6 +1849,8 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.level_to_continuum_saha_factor"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.level_to_continuum_saha_factor</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.lte_ion_number_density"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.lte_ion_number_density</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.lte_level_number_density"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.lte_level_number_density</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.relative_level_residual"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.relative_level_residual</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.relative_trial_level_residual"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.relative_trial_level_residual</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.tau_sobolev"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.tau_sobolev</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.total_heating"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.total_heating</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation.trial_beta_sobolev"><code class="docutils literal notranslate"><span class="pre">PlasmaEquilibriumEvaluation.trial_beta_sobolev</span></code></a></li>
@@ -1857,12 +1871,15 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.SolvedLevelState.full_number_density"><code class="docutils literal notranslate"><span class="pre">SolvedLevelState.full_number_density</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.SolvedLevelState.hydrogen_index"><code class="docutils literal notranslate"><span class="pre">SolvedLevelState.hydrogen_index</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.SolvedLevelState.ionized_to_neutral_ratios"><code class="docutils literal notranslate"><span class="pre">SolvedLevelState.ionized_to_neutral_ratios</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.SolvedLevelState.relative_trial_level_residual"><code class="docutils literal notranslate"><span class="pre">SolvedLevelState.relative_trial_level_residual</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.SolvedLevelState.trial_escape_probability"><code class="docutils literal notranslate"><span class="pre">SolvedLevelState.trial_escape_probability</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.SolvedLevelState.trial_level_residual"><code class="docutils literal notranslate"><span class="pre">SolvedLevelState.trial_level_residual</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.calculate_lte_number_densities"><code class="docutils literal notranslate"><span class="pre">calculate_lte_number_densities()</span></code></a></li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.calculate_nlte_level_number_density_residual"><code class="docutils literal notranslate"><span class="pre">calculate_nlte_level_number_density_residual()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.calculate_relative_level_residual"><code class="docutils literal notranslate"><span class="pre">calculate_relative_level_residual()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.evaluator.html#tardis.plasma.equilibrium.evaluator.restrict_sobolev_to_rate_lines"><code class="docutils literal notranslate"><span class="pre">restrict_sobolev_to_rate_lines()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.inputs.html">tardis.plasma.equilibrium.inputs module</a><ul>
@@ -1891,6 +1908,7 @@
 </ul>
 </li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.inputs.html#tardis.plasma.equilibrium.inputs.DiluteRadiationInputs"><code class="docutils literal notranslate"><span class="pre">DiluteRadiationInputs</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.inputs.html#tardis.plasma.equilibrium.inputs.DiluteRadiationInputs.chi_0_species"><code class="docutils literal notranslate"><span class="pre">DiluteRadiationInputs.chi_0_species</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.inputs.html#tardis.plasma.equilibrium.inputs.DiluteRadiationInputs.delta_treatment"><code class="docutils literal notranslate"><span class="pre">DiluteRadiationInputs.delta_treatment</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.inputs.html#tardis.plasma.equilibrium.inputs.DiluteRadiationInputs.dilution_factor"><code class="docutils literal notranslate"><span class="pre">DiluteRadiationInputs.dilution_factor</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.inputs.html#tardis.plasma.equilibrium.inputs.DiluteRadiationInputs.level_boltzmann_factor"><code class="docutils literal notranslate"><span class="pre">DiluteRadiationInputs.level_boltzmann_factor</span></code></a></li>
@@ -1976,13 +1994,16 @@
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html">tardis.plasma.equilibrium.thermal_balance module</a><ul>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_electron_and_thermal_residuals"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.calculate_electron_and_thermal_residuals()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_residual"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.calculate_residual()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_row_scale"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.calculate_row_scale()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.evaluate_candidate"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.evaluate_candidate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.find_converged_shells"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.find_converged_shells()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.least_squares_settings"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.least_squares_settings</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.solve"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.solve()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.solve_multiple_shells"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.solve_multiple_shells()</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.solve_single_shell"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.solve_single_shell()</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.validate_evaluation"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.validate_evaluation()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.warn_failed_shells"><code class="docutils literal notranslate"><span class="pre">ElectronThermalBalanceSolver.warn_failed_shells()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ThermalBalanceSolver"><code class="docutils literal notranslate"><span class="pre">ThermalBalanceSolver</span></code></a><ul>
@@ -2214,6 +2235,58 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_number_density.html#tardis.plasma.properties.ion_number_density.ThermalPhiSahaLTE.latex_formula"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE.latex_formula</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_number_density.html#tardis.plasma.properties.ion_number_density.ThermalPhiSahaLTE.latex_name"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE.latex_name</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_number_density.html#tardis.plasma.properties.ion_number_density.ThermalPhiSahaLTE.outputs"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE.outputs</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html">tardis.plasma.properties.ion_population module</a><ul>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensity"><code class="docutils literal notranslate"><span class="pre">IonNumberDensity</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensity.calculate"><code class="docutils literal notranslate"><span class="pre">IonNumberDensity.calculate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensity.calculate_with_n_electron"><code class="docutils literal notranslate"><span class="pre">IonNumberDensity.calculate_with_n_electron()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensity.latex_name"><code class="docutils literal notranslate"><span class="pre">IonNumberDensity.latex_name</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensity.outputs"><code class="docutils literal notranslate"><span class="pre">IonNumberDensity.outputs</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensityHeNLTE"><code class="docutils literal notranslate"><span class="pre">IonNumberDensityHeNLTE</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensityHeNLTE.calculate"><code class="docutils literal notranslate"><span class="pre">IonNumberDensityHeNLTE.calculate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensityHeNLTE.latex_name"><code class="docutils literal notranslate"><span class="pre">IonNumberDensityHeNLTE.latex_name</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensityHeNLTE.outputs"><code class="docutils literal notranslate"><span class="pre">IonNumberDensityHeNLTE.outputs</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.IonNumberDensityHeNLTE.update_he_number_density"><code class="docutils literal notranslate"><span class="pre">IonNumberDensityHeNLTE.update_he_number_density()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaLTE"><code class="docutils literal notranslate"><span class="pre">PhiSahaLTE</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaLTE.broadcast_ionization_energy"><code class="docutils literal notranslate"><span class="pre">PhiSahaLTE.broadcast_ionization_energy</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaLTE.calculate"><code class="docutils literal notranslate"><span class="pre">PhiSahaLTE.calculate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaLTE.latex_formula"><code class="docutils literal notranslate"><span class="pre">PhiSahaLTE.latex_formula</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaLTE.latex_name"><code class="docutils literal notranslate"><span class="pre">PhiSahaLTE.latex_name</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaLTE.outputs"><code class="docutils literal notranslate"><span class="pre">PhiSahaLTE.outputs</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaNebular"><code class="docutils literal notranslate"><span class="pre">PhiSahaNebular</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaNebular.calculate"><code class="docutils literal notranslate"><span class="pre">PhiSahaNebular.calculate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaNebular.get_zeta_values"><code class="docutils literal notranslate"><span class="pre">PhiSahaNebular.get_zeta_values()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaNebular.latex_formula"><code class="docutils literal notranslate"><span class="pre">PhiSahaNebular.latex_formula</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaNebular.latex_name"><code class="docutils literal notranslate"><span class="pre">PhiSahaNebular.latex_name</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.PhiSahaNebular.outputs"><code class="docutils literal notranslate"><span class="pre">PhiSahaNebular.outputs</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.RadiationFieldCorrection"><code class="docutils literal notranslate"><span class="pre">RadiationFieldCorrection</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.RadiationFieldCorrection.calculate"><code class="docutils literal notranslate"><span class="pre">RadiationFieldCorrection.calculate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.RadiationFieldCorrection.latex_name"><code class="docutils literal notranslate"><span class="pre">RadiationFieldCorrection.latex_name</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.RadiationFieldCorrection.outputs"><code class="docutils literal notranslate"><span class="pre">RadiationFieldCorrection.outputs</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.SahaFactor"><code class="docutils literal notranslate"><span class="pre">SahaFactor</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.SahaFactor.calculate"><code class="docutils literal notranslate"><span class="pre">SahaFactor.calculate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.SahaFactor.latex_name"><code class="docutils literal notranslate"><span class="pre">SahaFactor.latex_name</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.SahaFactor.outputs"><code class="docutils literal notranslate"><span class="pre">SahaFactor.outputs</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.ThermalPhiSahaLTE"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.ThermalPhiSahaLTE.calculate"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE.calculate()</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.ThermalPhiSahaLTE.latex_formula"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE.latex_formula</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.ThermalPhiSahaLTE.latex_name"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE.latex_name</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.plasma.properties.ion_population.html#tardis.plasma.properties.ion_population.ThermalPhiSahaLTE.outputs"><code class="docutils literal notranslate"><span class="pre">ThermalPhiSahaLTE.outputs</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -2601,6 +2674,7 @@
 <li class="toctree-l6"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html">tardis.spectrum.base module</a><ul>
 <li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver</span></code></a><ul>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.from_config"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.from_config()</span></code></a></li>
+<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.get_properties"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.get_properties()</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.hdf_name"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.hdf_name</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.hdf_properties"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.hdf_properties</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.integrator"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.integrator</span></code></a></li>
@@ -2609,10 +2683,12 @@
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.montecarlo_virtual_luminosity"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.montecarlo_virtual_luminosity</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.setup_optional_spectra"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.setup_optional_spectra()</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.solve"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.solve()</span></code></a></li>
+<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.solve_virtual_packet_spectrum"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.solve_virtual_packet_spectrum()</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.spectrum_integrated"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.spectrum_integrated</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.spectrum_real_packets"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.spectrum_real_packets</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.spectrum_real_packets_reabsorbed"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.spectrum_real_packets_reabsorbed</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.spectrum_virtual_packets"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.spectrum_virtual_packets</span></code></a></li>
+<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.base.html#tardis.spectrum.base.SpectrumSolver.vpacket_tracker_to_df"><code class="docutils literal notranslate"><span class="pre">SpectrumSolver.vpacket_tracker_to_df()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -2632,6 +2708,12 @@
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.spectrum.spectrum.html#tardis.spectrum.spectrum.TARDISSpectrum.to_ascii"><code class="docutils literal notranslate"><span class="pre">TARDISSpectrum.to_ascii()</span></code></a></li>
 </ul>
 </li>
+</ul>
+</li>
+<li class="toctree-l6"><a class="reference internal" href="../../../../api/tardis.spectrum.virtual_packet.html">tardis.spectrum.virtual_packet module</a><ul>
+<li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.spectrum.virtual_packet.html#tardis.spectrum.virtual_packet.add_vpacket_collection_to_histogram"><code class="docutils literal notranslate"><span class="pre">add_vpacket_collection_to_histogram()</span></code></a></li>
+<li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.spectrum.virtual_packet.html#tardis.spectrum.virtual_packet.calculate_virtual_packet_spectrum"><code class="docutils literal notranslate"><span class="pre">calculate_virtual_packet_spectrum()</span></code></a></li>
+<li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.spectrum.virtual_packet.html#tardis.spectrum.virtual_packet.create_vpacket_collections"><code class="docutils literal notranslate"><span class="pre">create_vpacket_collections()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -2670,7 +2752,6 @@
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.configuration.base.html#tardis.transport.montecarlo.configuration.base.MonteCarloConfiguration.class_type"><code class="docutils literal notranslate"><span class="pre">MonteCarloConfiguration.class_type</span></code></a></li>
 </ul>
 </li>
-<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.configuration.base.html#tardis.transport.montecarlo.configuration.base.configuration_initialize"><code class="docutils literal notranslate"><span class="pre">configuration_initialize()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.configuration.constants.html">tardis.transport.montecarlo.configuration.constants module</a></li>
@@ -2693,8 +2774,6 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.estimators.estimators_bulk.html">tardis.transport.montecarlo.estimators.estimators_bulk module</a><ul>
 <li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.estimators.estimators_bulk.html#tardis.transport.montecarlo.estimators.estimators_bulk.EstimatorsBulk"><code class="docutils literal notranslate"><span class="pre">EstimatorsBulk</span></code></a><ul>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.estimators.estimators_bulk.html#tardis.transport.montecarlo.estimators.estimators_bulk.EstimatorsBulk.class_type"><code class="docutils literal notranslate"><span class="pre">EstimatorsBulk.class_type</span></code></a></li>
-<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.estimators.estimators_bulk.html#tardis.transport.montecarlo.estimators.estimators_bulk.EstimatorsBulk.mean_frequency"><code class="docutils literal notranslate"><span class="pre">EstimatorsBulk.mean_frequency</span></code></a></li>
-<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.estimators.estimators_bulk.html#tardis.transport.montecarlo.estimators.estimators_bulk.EstimatorsBulk.mean_intensity_total"><code class="docutils literal notranslate"><span class="pre">EstimatorsBulk.mean_intensity_total</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.estimators.estimators_bulk.html#tardis.transport.montecarlo.estimators.estimators_bulk.create_estimators_bulk_list"><code class="docutils literal notranslate"><span class="pre">create_estimators_bulk_list()</span></code></a></li>
@@ -2770,8 +2849,55 @@
 </li>
 </ul>
 </li>
+<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.html">tardis.transport.montecarlo.kernels package</a><ul>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.html#submodules">Submodules</a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html">tardis.transport.montecarlo.kernels.configuration_enums module</a><ul>
+<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.LineInteractionType"><code class="docutils literal notranslate"><span class="pre">LineInteractionType</span></code></a><ul>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.LineInteractionType.DOWNBRANCH"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.DOWNBRANCH</span></code></a></li>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.LineInteractionType.MACROATOM"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.MACROATOM</span></code></a></li>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.LineInteractionType.NONE"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.NONE</span></code></a></li>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.LineInteractionType.SCATTER"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.SCATTER</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.RelativityType"><code class="docutils literal notranslate"><span class="pre">RelativityType</span></code></a><ul>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.RelativityType.FULL"><code class="docutils literal notranslate"><span class="pre">RelativityType.FULL</span></code></a></li>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.configuration_enums.html#tardis.transport.montecarlo.kernels.configuration_enums.RelativityType.PARTIAL"><code class="docutils literal notranslate"><span class="pre">RelativityType.PARTIAL</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.kernels.html#module-tardis.transport.montecarlo.kernels">Module contents</a></li>
+</ul>
+</li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.html">tardis.transport.montecarlo.modes package</a><ul>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.html#subpackages">Subpackages</a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.html">tardis.transport.montecarlo.modes.classic package</a><ul>
+<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.html#submodules">Submodules</a><ul>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.packet_propagation.html">tardis.transport.montecarlo.modes.classic.packet_propagation module</a><ul>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.packet_propagation.html#tardis.transport.montecarlo.modes.classic.packet_propagation.packet_propagation"><code class="docutils literal notranslate"><span class="pre">packet_propagation()</span></code></a></li>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.packet_propagation.html#tardis.transport.montecarlo.modes.classic.packet_propagation.set_packet_props_full_relativity"><code class="docutils literal notranslate"><span class="pre">set_packet_props_full_relativity()</span></code></a></li>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.packet_propagation.html#tardis.transport.montecarlo.modes.classic.packet_propagation.set_packet_props_partial_relativity"><code class="docutils literal notranslate"><span class="pre">set_packet_props_partial_relativity()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html">tardis.transport.montecarlo.modes.classic.solver module</a><ul>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html#tardis.transport.montecarlo.modes.classic.solver.MCTransportSolverClassic"><code class="docutils literal notranslate"><span class="pre">MCTransportSolverClassic</span></code></a><ul>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html#tardis.transport.montecarlo.modes.classic.solver.MCTransportSolverClassic.from_config"><code class="docutils literal notranslate"><span class="pre">MCTransportSolverClassic.from_config()</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html#tardis.transport.montecarlo.modes.classic.solver.MCTransportSolverClassic.hdf_name"><code class="docutils literal notranslate"><span class="pre">MCTransportSolverClassic.hdf_name</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html#tardis.transport.montecarlo.modes.classic.solver.MCTransportSolverClassic.hdf_properties"><code class="docutils literal notranslate"><span class="pre">MCTransportSolverClassic.hdf_properties</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html#tardis.transport.montecarlo.modes.classic.solver.MCTransportSolverClassic.initialize_transport_state"><code class="docutils literal notranslate"><span class="pre">MCTransportSolverClassic.initialize_transport_state()</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html#tardis.transport.montecarlo.modes.classic.solver.MCTransportSolverClassic.run"><code class="docutils literal notranslate"><span class="pre">MCTransportSolverClassic.run()</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.solver.html#tardis.transport.montecarlo.modes.classic.solver.MCTransportSolverClassic.run_classic"><code class="docutils literal notranslate"><span class="pre">MCTransportSolverClassic.run_classic()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.classic.html#module-tardis.transport.montecarlo.modes.classic">Module contents</a></li>
+</ul>
+</li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.iip.html">tardis.transport.montecarlo.modes.iip package</a><ul>
 <li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.iip.html#submodules">Submodules</a><ul>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.iip.interaction_event_callers.html">tardis.transport.montecarlo.modes.iip.interaction_event_callers module</a><ul>
@@ -2818,12 +2944,6 @@
 </ul>
 </li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html">tardis.transport.montecarlo.modes.nonhomologous.interaction_events module</a><ul>
-<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html#tardis.transport.montecarlo.modes.nonhomologous.interaction_events.LineInteractionType"><code class="docutils literal notranslate"><span class="pre">LineInteractionType</span></code></a><ul>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html#tardis.transport.montecarlo.modes.nonhomologous.interaction_events.LineInteractionType.DOWNBRANCH"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.DOWNBRANCH</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html#tardis.transport.montecarlo.modes.nonhomologous.interaction_events.LineInteractionType.MACROATOM"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.MACROATOM</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html#tardis.transport.montecarlo.modes.nonhomologous.interaction_events.LineInteractionType.SCATTER"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.SCATTER</span></code></a></li>
-</ul>
-</li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html#tardis.transport.montecarlo.modes.nonhomologous.interaction_events.adiabatic_cooling"><code class="docutils literal notranslate"><span class="pre">adiabatic_cooling()</span></code></a></li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html#tardis.transport.montecarlo.modes.nonhomologous.interaction_events.bf_cooling"><code class="docutils literal notranslate"><span class="pre">bf_cooling()</span></code></a></li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.interaction_events.html#tardis.transport.montecarlo.modes.nonhomologous.interaction_events.bound_free_emission"><code class="docutils literal notranslate"><span class="pre">bound_free_emission()</span></code></a></li>
@@ -2868,19 +2988,6 @@
 <li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.reabsorbed_packet_luminosity"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.reabsorbed_packet_luminosity</span></code></a></li>
 <li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.reabsorbed_packet_nu"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.reabsorbed_packet_nu</span></code></a></li>
 <li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.time_of_simulation"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.time_of_simulation</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_logging"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_logging</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_energies"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_energies</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_initial_mus"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_initial_mus</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_initial_rs"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_initial_rs</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_last_interaction_in_nu"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_last_interaction_in_nu</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_last_interaction_in_r"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_last_interaction_in_r</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_last_interaction_type"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_last_interaction_type</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_last_line_interaction_in_id"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_last_line_interaction_in_id</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_last_line_interaction_out_id"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_last_line_interaction_out_id</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_last_line_interaction_shell_id"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_last_line_interaction_shell_id</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virt_packet_nus"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virt_packet_nus</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.virtual_packet_luminosity"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.virtual_packet_luminosity</span></code></a></li>
-<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.html#tardis.transport.montecarlo.modes.nonhomologous.montecarlo_transport_state.MonteCarloTransportStateNonhomologous.vpacket_hdf_properties"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportStateNonhomologous.vpacket_hdf_properties</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -2970,10 +3077,6 @@
 </ul>
 </li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html">tardis.transport.montecarlo.modes.montecarlo_transport module</a><ul>
-<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html#tardis.transport.montecarlo.modes.montecarlo_transport.add_vpacket_collection_to_histogram"><code class="docutils literal notranslate"><span class="pre">add_vpacket_collection_to_histogram()</span></code></a></li>
-<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html#tardis.transport.montecarlo.modes.montecarlo_transport.calculate_virtual_packet_spectrum"><code class="docutils literal notranslate"><span class="pre">calculate_virtual_packet_spectrum()</span></code></a></li>
-<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html#tardis.transport.montecarlo.modes.montecarlo_transport.create_vpacket_collections"><code class="docutils literal notranslate"><span class="pre">create_vpacket_collections()</span></code></a></li>
-<li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html#tardis.transport.montecarlo.modes.montecarlo_transport.get_vpacket_tracker"><code class="docutils literal notranslate"><span class="pre">get_vpacket_tracker()</span></code></a></li>
 <li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html#tardis.transport.montecarlo.modes.montecarlo_transport.make_r_packet"><code class="docutils literal notranslate"><span class="pre">make_r_packet()</span></code></a></li>
 <li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html#tardis.transport.montecarlo.modes.montecarlo_transport.montecarlo_transport"><code class="docutils literal notranslate"><span class="pre">montecarlo_transport()</span></code></a></li>
 <li class="toctree-l11"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.modes.montecarlo_transport.html#tardis.transport.montecarlo.modes.montecarlo_transport.set_packet_collection_output"><code class="docutils literal notranslate"><span class="pre">set_packet_collection_output()</span></code></a></li>
@@ -3158,14 +3261,31 @@
 </ul>
 </li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html">tardis.transport.montecarlo.packets.trackers.tracker_full_util module</a><ul>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays</span></code></a><ul>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.after_energy"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.after_energy</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.after_mu"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.after_mu</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.after_nu"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.after_nu</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.after_shell_id"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.after_shell_id</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.before_nu"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.before_nu</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.before_shell_id"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.before_shell_id</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.event_offsets"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.event_offsets</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.interaction_type"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.interaction_type</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.line_absorb_id"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.line_absorb_id</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.line_emit_id"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.line_emit_id</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.next_line_id"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.next_line_id</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.packet_id"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.packet_id</span></code></a></li>
+<li class="toctree-l14"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.TrackerEventArrays.radius"><code class="docutils literal notranslate"><span class="pre">TrackerEventArrays.radius</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.event_arrays_to_df"><code class="docutils literal notranslate"><span class="pre">event_arrays_to_df()</span></code></a></li>
-<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.find_last_interaction_events"><code class="docutils literal notranslate"><span class="pre">find_last_interaction_events()</span></code></a></li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.generate_tracker_full_list"><code class="docutils literal notranslate"><span class="pre">generate_tracker_full_list()</span></code></a></li>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.interaction_type_to_categorical"><code class="docutils literal notranslate"><span class="pre">interaction_type_to_categorical()</span></code></a></li>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.interaction_type_to_codes"><code class="docutils literal notranslate"><span class="pre">interaction_type_to_codes()</span></code></a></li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.tracker_full_df2tracker_last_interaction_df"><code class="docutils literal notranslate"><span class="pre">tracker_full_df2tracker_last_interaction_df()</span></code></a></li>
+<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.tracker_full_df_to_event_arrays"><code class="docutils literal notranslate"><span class="pre">tracker_full_df_to_event_arrays()</span></code></a></li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.trackers_full_list_to_arrays"><code class="docutils literal notranslate"><span class="pre">trackers_full_list_to_arrays()</span></code></a></li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.trackers_full_list_to_selected_arrays"><code class="docutils literal notranslate"><span class="pre">trackers_full_list_to_selected_arrays()</span></code></a></li>
 <li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.trackers_full_to_df"><code class="docutils literal notranslate"><span class="pre">trackers_full_to_df()</span></code></a></li>
-<li class="toctree-l13"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_full_util.html#tardis.transport.montecarlo.packets.trackers.tracker_full_util.trackers_full_to_last_interaction_df"><code class="docutils literal notranslate"><span class="pre">trackers_full_to_last_interaction_df()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.tracker_last_interaction.html">tardis.transport.montecarlo.packets.trackers.tracker_last_interaction module</a><ul>
@@ -3220,10 +3340,11 @@
 </li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.generate_tracker_full_list"><code class="docutils literal notranslate"><span class="pre">generate_tracker_full_list()</span></code></a></li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.generate_tracker_last_interaction_list"><code class="docutils literal notranslate"><span class="pre">generate_tracker_last_interaction_list()</span></code></a></li>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.interaction_type_to_categorical"><code class="docutils literal notranslate"><span class="pre">interaction_type_to_categorical()</span></code></a></li>
+<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.interaction_type_to_codes"><code class="docutils literal notranslate"><span class="pre">interaction_type_to_codes()</span></code></a></li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.tracker_full_df2tracker_last_interaction_df"><code class="docutils literal notranslate"><span class="pre">tracker_full_df2tracker_last_interaction_df()</span></code></a></li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.trackers_full_list_to_arrays"><code class="docutils literal notranslate"><span class="pre">trackers_full_list_to_arrays()</span></code></a></li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.trackers_full_to_df"><code class="docutils literal notranslate"><span class="pre">trackers_full_to_df()</span></code></a></li>
-<li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.trackers_full_to_last_interaction_df"><code class="docutils literal notranslate"><span class="pre">trackers_full_to_last_interaction_df()</span></code></a></li>
 <li class="toctree-l12"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.packets.trackers.html#tardis.transport.montecarlo.packets.trackers.trackers_last_interaction_to_df"><code class="docutils literal notranslate"><span class="pre">trackers_last_interaction_to_df()</span></code></a></li>
 </ul>
 </li>
@@ -3297,12 +3418,6 @@
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html">tardis.transport.montecarlo.interaction_events module</a><ul>
-<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html#tardis.transport.montecarlo.interaction_events.LineInteractionType"><code class="docutils literal notranslate"><span class="pre">LineInteractionType</span></code></a><ul>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html#tardis.transport.montecarlo.interaction_events.LineInteractionType.DOWNBRANCH"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.DOWNBRANCH</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html#tardis.transport.montecarlo.interaction_events.LineInteractionType.MACROATOM"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.MACROATOM</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html#tardis.transport.montecarlo.interaction_events.LineInteractionType.SCATTER"><code class="docutils literal notranslate"><span class="pre">LineInteractionType.SCATTER</span></code></a></li>
-</ul>
-</li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html#tardis.transport.montecarlo.interaction_events.adiabatic_cooling"><code class="docutils literal notranslate"><span class="pre">adiabatic_cooling()</span></code></a></li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html#tardis.transport.montecarlo.interaction_events.bf_cooling"><code class="docutils literal notranslate"><span class="pre">bf_cooling()</span></code></a></li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.interaction_events.html#tardis.transport.montecarlo.interaction_events.bound_free_emission"><code class="docutils literal notranslate"><span class="pre">bound_free_emission()</span></code></a></li>
@@ -3367,19 +3482,6 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.reabsorbed_packet_luminosity"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.reabsorbed_packet_luminosity</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.reabsorbed_packet_nu"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.reabsorbed_packet_nu</span></code></a></li>
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.time_of_simulation"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.time_of_simulation</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_logging"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_logging</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_energies"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_energies</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_initial_mus"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_initial_mus</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_initial_rs"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_initial_rs</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_last_interaction_in_nu"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_last_interaction_in_nu</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_last_interaction_in_r"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_last_interaction_in_r</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_last_interaction_type"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_last_interaction_type</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_last_line_interaction_in_id"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_last_line_interaction_in_id</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_last_line_interaction_out_id"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_last_line_interaction_out_id</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_last_line_interaction_shell_id"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_last_line_interaction_shell_id</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virt_packet_nus"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virt_packet_nus</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.virtual_packet_luminosity"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.virtual_packet_luminosity</span></code></a></li>
-<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState.vpacket_hdf_properties"><code class="docutils literal notranslate"><span class="pre">MonteCarloTransportState.vpacket_hdf_properties</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -3387,6 +3489,45 @@
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.nonhomologous_grid.html">tardis.transport.montecarlo.nonhomologous_grid module</a><ul>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.nonhomologous_grid.html#tardis.transport.montecarlo.nonhomologous_grid.depressed_quartic"><code class="docutils literal notranslate"><span class="pre">depressed_quartic()</span></code></a></li>
 <li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.nonhomologous_grid.html#tardis.transport.montecarlo.nonhomologous_grid.solve_resonance_quartic"><code class="docutils literal notranslate"><span class="pre">solve_resonance_quartic()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html">tardis.transport.montecarlo.physics module</a><ul>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.Kinematics"><code class="docutils literal notranslate"><span class="pre">Kinematics</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.Kinematics.HOMOLOGOUS"><code class="docutils literal notranslate"><span class="pre">Kinematics.HOMOLOGOUS</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.Kinematics.NONHOMOLOGOUS"><code class="docutils literal notranslate"><span class="pre">Kinematics.NONHOMOLOGOUS</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.LineInteraction"><code class="docutils literal notranslate"><span class="pre">LineInteraction</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.LineInteraction.DOWNBRANCH"><code class="docutils literal notranslate"><span class="pre">LineInteraction.DOWNBRANCH</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.LineInteraction.MACROATOM"><code class="docutils literal notranslate"><span class="pre">LineInteraction.MACROATOM</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.LineInteraction.NONE"><code class="docutils literal notranslate"><span class="pre">LineInteraction.NONE</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.LineInteraction.SCATTER"><code class="docutils literal notranslate"><span class="pre">LineInteraction.SCATTER</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.NumbaTransportPhysics"><code class="docutils literal notranslate"><span class="pre">NumbaTransportPhysics</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.NumbaTransportPhysics.class_type"><code class="docutils literal notranslate"><span class="pre">NumbaTransportPhysics.class_type</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.Relativity"><code class="docutils literal notranslate"><span class="pre">Relativity</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.Relativity.FULL"><code class="docutils literal notranslate"><span class="pre">Relativity.FULL</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.Relativity.PARTIAL"><code class="docutils literal notranslate"><span class="pre">Relativity.PARTIAL</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.ResolvedTransportKernel"><code class="docutils literal notranslate"><span class="pre">ResolvedTransportKernel</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.ResolvedTransportKernel.driver"><code class="docutils literal notranslate"><span class="pre">ResolvedTransportKernel.driver</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.ResolvedTransportKernel.numba_physics"><code class="docutils literal notranslate"><span class="pre">ResolvedTransportKernel.numba_physics</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.ResolvedTransportKernel.packet_propagator"><code class="docutils literal notranslate"><span class="pre">ResolvedTransportKernel.packet_propagator</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.TransportPhysics"><code class="docutils literal notranslate"><span class="pre">TransportPhysics</span></code></a><ul>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.TransportPhysics.continuum_processes"><code class="docutils literal notranslate"><span class="pre">TransportPhysics.continuum_processes</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.TransportPhysics.electron_scattering"><code class="docutils literal notranslate"><span class="pre">TransportPhysics.electron_scattering</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.TransportPhysics.kinematics"><code class="docutils literal notranslate"><span class="pre">TransportPhysics.kinematics</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.TransportPhysics.line_interaction"><code class="docutils literal notranslate"><span class="pre">TransportPhysics.line_interaction</span></code></a></li>
+<li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.TransportPhysics.relativity"><code class="docutils literal notranslate"><span class="pre">TransportPhysics.relativity</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.physics.html#tardis.transport.montecarlo.physics.validate_transport_physics"><code class="docutils literal notranslate"><span class="pre">validate_transport_physics()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.transport.montecarlo.progress_bars.html">tardis.transport.montecarlo.progress_bars module</a><ul>
@@ -3488,18 +3629,6 @@
 </li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../api/tardis.visualization.html">tardis.visualization package</a><ul>
 <li class="toctree-l5"><a class="reference internal" href="../../../../api/tardis.visualization.html#subpackages">Subpackages</a><ul>
-<li class="toctree-l6"><a class="reference internal" href="../../../../api/tardis.visualization.sdec.html">tardis.visualization.sdec package</a><ul>
-<li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.visualization.sdec.html#submodules">Submodules</a><ul>
-<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.visualization.sdec.util.html">tardis.visualization.sdec.util module</a><ul>
-<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.visualization.sdec.util.html#tardis.visualization.sdec.util.calculate_absorption_luminosities"><code class="docutils literal notranslate"><span class="pre">calculate_absorption_luminosities()</span></code></a></li>
-<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.visualization.sdec.util.html#tardis.visualization.sdec.util.calculate_emission_luminosities"><code class="docutils literal notranslate"><span class="pre">calculate_emission_luminosities()</span></code></a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.visualization.sdec.html#module-tardis.visualization.sdec">Module contents</a></li>
-</ul>
-</li>
 <li class="toctree-l6"><a class="reference internal" href="../../../../api/tardis.visualization.tools.html">tardis.visualization.tools package</a><ul>
 <li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.visualization.tools.html#submodules">Submodules</a><ul>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.visualization.tools.convergence_plot.html">tardis.visualization.tools.convergence_plot module</a><ul>
@@ -3854,7 +3983,10 @@
 </li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../io/configuration/components/plasma.html">Plasma Configuration</a><ul>
 <li class="toctree-l5"><a class="reference internal" href="../../../../io/configuration/components/plasma.html#continuum-interaction">Continuum Interaction</a></li>
-<li class="toctree-l5"><a class="reference internal" href="../../../../io/configuration/components/plasma.html#nlte">NLTE</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../../../io/configuration/components/plasma.html#nlte">NLTE</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../../../../io/configuration/components/plasma.html#type-iip-macro-atom-reduction">Type IIP macro-atom reduction</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../io/configuration/components/models/index.html">Models</a><ul>
@@ -4069,8 +4201,9 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../current_developers/code_style_and_syntax.html#index-vs-idx-in-tardis">Index vs. IDX in TARDIS</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="../../../../current_developers/code_style_and_syntax.html#type-hinting">Type Hinting</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="../../../../current_developers/code_style_and_syntax.html#reference-numpy-array-typing">Reference: NumPy Array Typing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../current_developers/code_style_and_syntax.html#type-hinting">Type Hinting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../current_developers/code_style_and_syntax.html#whitespace">Whitespace</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../../current_developers/code_style_and_syntax.html#id5">Reference: NumPy Array Typing</a></li>
 </ul>
 </li>
 </ul>
@@ -4171,6 +4304,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../current_developers/testing_and_validation.html#reference-regression-data-push-error">Reference: Regression Data Push Error</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../current_developers/testing_and_validation.html#how-to-guide-run-regression-data-tests">How-To Guide: Run Regression Data Tests</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../current_developers/testing_and_validation.html#how-to-guide-update-regression-data">How-To Guide: Update Regression Data</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../current_developers/testing_and_validation.html#how-to-guide-run-full-tests-moria">How-To Guide: Run Full Tests (Moria)</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../current_developers/testing_and_validation.html#test-coverage">Test Coverage</a><ul>
@@ -4273,6 +4407,7 @@ from tardis.plasma.electron_energy_distribution import (
     ThermalElectronEnergyDistribution,
 )
 from tardis.plasma.equilibrium.evaluator import (
+    LEVEL_RESIDUAL_LIMIT,
     PlasmaEquilibriumEvaluation,
     PlasmaEquilibriumEvaluator,
 )
@@ -4282,21 +4417,33 @@ from tardis.plasma.equilibrium.rates.heating_cooling_rates import (
     CollisionalIonizationThermalRates,
     FreeFreeThermalRates,
 )
+from tardis.plasma.exceptions import PlasmaIonizationError
 from tardis.plasma.radiation_field import DilutePlanckianRadiationField
 
 logger = logging.getLogger(__name__)
 
+# Relative step of the forward differences that measure the Jacobian
+# diagonal used to scale each residual row. Only the magnitude of the
+# derivative matters, and the residual is smooth to ~1e-9 at this step.
+ROW_SCALE_RELATIVE_STEP = 1e-4
+
+# Closure of the outer residuals of each shell: the electron-density change
+# and the fractional heating. The charge projection solves for the electron
+# density independently, so the projected value can differ slightly from the
+# trial value; the heating residual subtracts nearly cancelling rates. Shells
+# outside these limits are reported by a warning and the run continues.
+ELECTRON_AND_THERMAL_RESIDUAL_LIMITS = np.array([2e-8, 2e-7])
+
+# Final limits required of every accepted thermal state.
 THERMAL_BALANCE_RESIDUAL_LIMITS = {
-    &quot;trial_level_residual&quot;: 1e-10,
-    &quot;level_residual&quot;: 1e-10,
+    # Level equations close relative to the total rate of each equation.
+    &quot;relative_trial_level_residual&quot;: LEVEL_RESIDUAL_LIMIT,
+    # The final check level residual is re-evaluated at the charge-solved
+    # electron density, which differs from the trial density by up to the
+    # electron limit. The electron-dependent rates shift by at most that
+    # fraction of the total rate, so it is set to the electron limit.
+    &quot;relative_level_residual&quot;: ELECTRON_AND_THERMAL_RESIDUAL_LIMITS[0],
     &quot;charge_residual&quot;: 1e-10,
-    # The charge projection independently solves for the electron density, so
-    # the projected value can differ slightly from the outer trial value.
-    &quot;electron_residual&quot;: 2e-8,
-    # Heating residuals subtract nearly cancelling rates, leaving a small
-    # floating-point floor.
-    &quot;total_heating&quot;: 5e-13,
-    &quot;fractional_heating&quot;: 2e-7,
 }
 
 
@@ -4493,6 +4640,12 @@ class ElectronThermalBalanceSolver:
         &quot;&quot;&quot;
         Calculate charge and heating residuals for all shells.
 
+        A candidate at which the ionization balance cannot be solved is
+        rejected with nonfinite residuals. At a trust-region trial step this
+        makes ``least_squares`` shorten its step. At the initial point the
+        optimizer raises, and a nonfinite finite-difference column makes its
+        Jacobian nonfinite.
+
         Parameters
         ----------
         candidate : numpy.ndarray
@@ -4503,17 +4656,26 @@ class ElectronThermalBalanceSolver:
         -------
         numpy.ndarray
             Interleaved normalized electron-density and fractional-heating
-            residuals for each shell.
+            residuals for each shell, or NaN if the ionization balance failed
+            at the candidate.
         &quot;&quot;&quot;
         electron_density_fraction = candidate[::2]
         temperature_ratio = candidate[1::2]
 
         logger.info(&quot;Link: %s&quot;, temperature_ratio)
-        evaluation = self.evaluator.evaluate(
-            self.maximum_electron_density * electron_density_fraction,
-            self.radiation_temperature * temperature_ratio,
-            self.level_initial_guess,
-        )
+        try:
+            evaluation = self.evaluator.evaluate(
+                self.maximum_electron_density * electron_density_fraction,
+                self.radiation_temperature * temperature_ratio,
+                self.level_initial_guess,
+            )
+        except PlasmaIonizationError as error:
+            logger.warning(
+                &quot;Rejecting thermal-balance trial point with T_e/T_rad %s: %s&quot;,
+                temperature_ratio,
+                error,
+            )
+            return np.full_like(candidate, np.nan)
 
         electron_residual = evaluation.electron_residual.to_numpy()
         fractional_heating = evaluation.fractional_heating.to_numpy()
@@ -4532,6 +4694,66 @@ class ElectronThermalBalanceSolver:
         return residual</div>
 
 
+<div class="viewcode-block" id="ElectronThermalBalanceSolver.calculate_row_scale">
+<a class="viewcode-back" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_row_scale">[docs]</a>
+    def calculate_row_scale(
+        self,
+        candidate: npt.NDArray[np.float64],
+        residual: npt.NDArray[np.float64],
+        upper_bound: npt.NDArray[np.float64],
+    ) -&gt; npt.NDArray[np.float64]:
+        &quot;&quot;&quot;Calculate the inverse Jacobian diagonal of each residual row.
+
+        Dividing each row by its own derivative puts the electron and heating
+        rows of every shell in candidate units. In inner shells the heating
+        row is otherwise ~100 times less sensitive than the electron row, and
+        the trust-region solve stalls in their curved valley. Shells are
+        independent, so one forward difference per candidate variable, taken
+        in every shell at once, gives the whole diagonal.
+
+        Parameters
+        ----------
+        candidate : numpy.ndarray
+            Interleaved electron-density fractions and electron-to-radiation
+            temperature ratios for each shell.
+        residual : numpy.ndarray
+            Interleaved electron and heating residuals at ``candidate``.
+        upper_bound : numpy.ndarray
+            Upper bounds for each value in ``candidate``. A step that would
+            cross a bound is taken backward instead.
+
+        Returns
+        -------
+        numpy.ndarray
+            1 / |d residual_i / d candidate_i| for each residual row, or 1
+            where that derivative is zero or not finite.
+        &quot;&quot;&quot;
+        row_scale = np.ones_like(candidate)
+        for variable_idx in (0, 1):
+            values = candidate[variable_idx::2]
+            step = ROW_SCALE_RELATIVE_STEP * values
+            step = np.where(
+                values + step &gt; upper_bound[variable_idx::2], -step, step
+            )
+            stepped_candidate = candidate.copy()
+            stepped_candidate[variable_idx::2] += step
+            derivative = (
+                self.calculate_residual(stepped_candidate)[variable_idx::2]
+                - residual[variable_idx::2]
+            ) / step
+            usable = np.isfinite(derivative) &amp; (derivative != 0.0)
+            if not usable.all():
+                logger.warning(
+                    &quot;Thermal-balance rows of shells %s keep unit scale: their &quot;
+                    &quot;Jacobian diagonal is zero or not finite.&quot;,
+                    np.flatnonzero(~usable),
+                )
+            row_scale[variable_idx::2] = np.where(
+                usable, 1.0 / np.abs(np.where(usable, derivative, 1.0)), 1.0
+            )
+        return row_scale</div>
+
+
 <div class="viewcode-block" id="ElectronThermalBalanceSolver.solve_multiple_shells">
 <a class="viewcode-back" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.solve_multiple_shells">[docs]</a>
     def solve_multiple_shells(
@@ -4539,9 +4761,16 @@ class ElectronThermalBalanceSolver:
         initial_guess: npt.NDArray[np.float64],
         lower_bound: npt.NDArray[np.float64],
         upper_bound: npt.NDArray[np.float64],
-    ) -&gt; OptimizeResult:
+        residual_limits: npt.NDArray[np.float64],
+    ) -&gt; npt.NDArray[np.float64]:
         &quot;&quot;&quot;
         Solve charge and heating balance for all shells jointly.
+
+        The solve returns the initial guess if every shell is already within
+        ``residual_limits``, and otherwise stops once every shell is. Each
+        residual row is divided by its Jacobian diagonal at the initial guess
+        (see ``calculate_row_scale``). The scaling leaves the roots and the
+        closure test unchanged.
 
         Parameters
         ----------
@@ -4552,120 +4781,108 @@ class ElectronThermalBalanceSolver:
             Lower bounds for each value in `initial_guess`.
         upper_bound : numpy.ndarray
             Upper bounds for each value in `initial_guess`.
+        residual_limits : numpy.ndarray
+            Interleaved electron and heating limits, either for each shell or
+            one pair for all shells. Zero limits never stop the solve early,
+            which gives the optimizer&#39;s tightest root.
 
         Returns
         -------
-        scipy.optimize.OptimizeResult
-            Result of the joint nonlinear least-squares solve.
+        numpy.ndarray
+            Accepted interleaved electron-density fractions and temperature
+            ratios.
         &quot;&quot;&quot;
+        initial_residual = self.calculate_residual(initial_guess)
+        if self.find_converged_shells(initial_residual, residual_limits).all():
+            return initial_guess.copy()
+        row_scale = self.calculate_row_scale(
+            initial_guess, initial_residual, upper_bound
+        )
+
+        def scaled_residual(
+            candidate: npt.NDArray[np.float64],
+        ) -&gt; npt.NDArray[np.float64]:
+            # The optimizer starts at the initial guess, already evaluated.
+            if np.array_equal(candidate, initial_guess):
+                return initial_residual * row_scale
+            return self.calculate_residual(candidate) * row_scale
+
+        def stop_once_converged(intermediate_result: OptimizeResult) -&gt; None:
+            if self.find_converged_shells(
+                intermediate_result.fun / row_scale, residual_limits
+            ).all():
+                raise StopIteration
+
         no_shells = len(initial_guess) // 2
         return least_squares(
-            self.calculate_residual,
+            scaled_residual,
             initial_guess,
             bounds=(lower_bound, upper_bound),
             jac_sparsity=block_diag([np.ones((2, 2))] * no_shells),
             verbose=1,
             method=&quot;trf&quot;,
+            callback=stop_once_converged,
             **self.least_squares_settings,
-        )</div>
+        ).x</div>
 
 
-<div class="viewcode-block" id="ElectronThermalBalanceSolver.solve_single_shell">
-<a class="viewcode-back" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.solve_single_shell">[docs]</a>
-    def solve_single_shell(
-        self,
-        shell_idx: int,
-        accepted_candidate: npt.NDArray[np.float64],
-        initial_guess: npt.NDArray[np.float64],
-        lower_bound: npt.NDArray[np.float64],
-        upper_bound: npt.NDArray[np.float64],
-    ) -&gt; OptimizeResult:
-        &quot;&quot;&quot;
-        Retry one failed shell, including its alternate initial state.
+<div class="viewcode-block" id="ElectronThermalBalanceSolver.calculate_electron_and_thermal_residuals">
+<a class="viewcode-back" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.calculate_electron_and_thermal_residuals">[docs]</a>
+    @staticmethod
+    def calculate_electron_and_thermal_residuals(
+        evaluation: PlasmaEquilibriumEvaluation,
+    ) -&gt; npt.NDArray[np.float64]:
+        &quot;&quot;&quot;Interleave the electron and heating residuals of each shell.
 
         Parameters
         ----------
-        shell_idx : int
-            Zero-based position of the shell to solve.
-        accepted_candidate : numpy.ndarray
-            Current interleaved candidate for all shells. Values outside the
-            selected shell remain fixed during the solve.
-        initial_guess : numpy.ndarray
-            Original bounded candidate used as the alternate starting state.
-        lower_bound : numpy.ndarray
-            Lower bounds for the interleaved candidate values.
-        upper_bound : numpy.ndarray
-            Upper bounds for the interleaved candidate values.
+        evaluation : tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation
+            Equilibrium state at a candidate.
 
         Returns
         -------
-        scipy.optimize.OptimizeResult
-            Preferred result from the primary or alternate single-shell solve.
+        numpy.ndarray
+            Interleaved normalized electron-density change
+            (n_e,solved - n_e,trial)/n_e,trial and fractional heating
+            (H - C)/C for each shell.
         &quot;&quot;&quot;
-        shell_slice = slice(2 * shell_idx, 2 * shell_idx + 2)
-        local_lower_bound = lower_bound[shell_slice].copy()
-        local_upper_bound = upper_bound[shell_slice]
-        local_residual_limits = np.array(
-            [
-                THERMAL_BALANCE_RESIDUAL_LIMITS[&quot;electron_residual&quot;],
-                THERMAL_BALANCE_RESIDUAL_LIMITS[&quot;fractional_heating&quot;],
-            ]
-        )
+        residuals = np.empty(2 * len(evaluation.electron_residual))
+        residuals[::2] = evaluation.electron_residual.to_numpy()
+        residuals[1::2] = evaluation.fractional_heating.to_numpy()
+        return residuals</div>
 
-        def shell_residual(
-            local_candidate: npt.NDArray[np.float64],
-        ) -&gt; npt.NDArray[np.float64]:
-            trial_candidate = accepted_candidate.copy()
-            trial_candidate[shell_slice] = local_candidate
-            return self.calculate_residual(trial_candidate)[shell_slice]
 
-        local_start = np.clip(
-            accepted_candidate[shell_slice],
-            local_lower_bound,
-            local_upper_bound,
-        )
-        shell_result = least_squares(
-            shell_residual,
-            local_start,
-            bounds=(local_lower_bound, local_upper_bound),
-            **self.least_squares_settings,
-        )
-        if np.any(np.abs(shell_result.fun) &gt; local_residual_limits):
-            alternate_start = np.clip(
-                initial_guess[shell_slice],
-                local_lower_bound,
-                local_upper_bound,
-            )
-            if not np.array_equal(alternate_start, local_start):
-                alternate_result = least_squares(
-                    shell_residual,
-                    alternate_start,
-                    bounds=(local_lower_bound, local_upper_bound),
-                    **self.least_squares_settings,
-                )
-                shell_closes = np.all(
-                    np.abs(shell_result.fun) &lt;= local_residual_limits
-                )
-                alternate_closes = np.all(
-                    np.abs(alternate_result.fun) &lt;= local_residual_limits
-                )
-                if (alternate_closes and not shell_closes) or (
-                    alternate_closes == shell_closes
-                    and np.linalg.norm(
-                        alternate_result.fun / local_residual_limits
-                    )
-                    &lt; np.linalg.norm(shell_result.fun / local_residual_limits)
-                ):
-                    shell_result = alternate_result
+<div class="viewcode-block" id="ElectronThermalBalanceSolver.find_converged_shells">
+<a class="viewcode-back" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.find_converged_shells">[docs]</a>
+    @staticmethod
+    def find_converged_shells(
+        residuals: npt.NDArray[np.float64],
+        residual_limits: npt.NDArray[
+            np.float64
+        ] = ELECTRON_AND_THERMAL_RESIDUAL_LIMITS,
+    ) -&gt; npt.NDArray[np.bool_]:
+        &quot;&quot;&quot;Find the shells whose residuals are all within their limits.
 
-        logger.info(
-            &quot;Shell-local thermal balance shell=%s candidate=%s residual=%s status=%s&quot;,
-            shell_idx,
-            shell_result.x,
-            shell_result.fun,
-            shell_result.status,
-        )
-        return shell_result</div>
+        Parameters
+        ----------
+        residuals : numpy.ndarray
+            Interleaved electron and heating residuals for each shell.
+        residual_limits : numpy.ndarray, optional
+            Interleaved electron and heating limits, either for each shell or
+            one pair for all shells. Defaults to
+            ``ELECTRON_AND_THERMAL_RESIDUAL_LIMITS``.
+
+        Returns
+        -------
+        numpy.ndarray
+            True for each shell with both residuals within their limits.
+            Nonfinite residuals are not converged.
+        &quot;&quot;&quot;
+        return np.all(
+            np.abs(np.asarray(residuals)).reshape(-1, 2)
+            &lt;= np.asarray(residual_limits).reshape(-1, 2),
+            axis=1,
+        )</div>
 
 
 <div class="viewcode-block" id="ElectronThermalBalanceSolver.evaluate_candidate">
@@ -4709,7 +4926,11 @@ class ElectronThermalBalanceSolver:
     @staticmethod
     def validate_evaluation(evaluation: PlasmaEquilibriumEvaluation) -&gt; None:
         &quot;&quot;&quot;
-        Validate number density, charge, level, and thermal closure.
+        Validate number densities and level and charge closure.
+
+        The electron and heating residuals are not checked here: shells that
+        miss ``ELECTRON_AND_THERMAL_RESIDUAL_LIMITS`` are reported by
+        ``warn_failed_shells`` instead.
 
         Parameters
         ----------
@@ -4719,8 +4940,9 @@ class ElectronThermalBalanceSolver:
         Raises
         ------
         RuntimeError
-            If number densities or derived states are invalid, or if any closure
-            residual exceeds its declared tolerance.
+            If number densities or derived states are invalid, or if a level or
+            charge residual exceeds its limit in
+            ``THERMAL_BALANCE_RESIDUAL_LIMITS``.
         &quot;&quot;&quot;
         failures = []
         number_density_fields = {
@@ -4782,7 +5004,11 @@ class ElectronThermalBalanceSolver:
         upper_bound: npt.NDArray[np.float64],
     ) -&gt; tuple[npt.NDArray[np.float64], PlasmaEquilibriumEvaluation]:
         &quot;&quot;&quot;
-        Solve jointly, then retry shells that fail final closure.
+        Solve all shells jointly and validate the accepted state.
+
+        Shells outside ``ELECTRON_AND_THERMAL_RESIDUAL_LIMITS`` after the
+        joint solve are reported by a warning, and the run goes on; the next
+        iteration starts its thermal solve from the accepted state.
 
         Parameters
         ----------
@@ -4797,63 +5023,61 @@ class ElectronThermalBalanceSolver:
         Returns
         -------
         accepted_candidate : numpy.ndarray
-            Interleaved electron-density fractions and temperature ratios from
-            the accepted joint and single-shell solves.
+            Interleaved electron-density fractions and temperature ratios of
+            the accepted state.
         evaluation : tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation
             Validated terminal equilibrium state for `accepted_candidate`.
 
         Raises
         ------
         RuntimeError
-            If the joint failure cannot be attributed to individual charge or
-            heating residuals, or if shell-local retries do not restore final
-            closure.
+            If the populations or the level and charge closure are invalid.
         &quot;&quot;&quot;
-        multiple_shell_result = self.solve_multiple_shells(
-            initial_guess, lower_bound, upper_bound
+        accepted_candidate = self.solve_multiple_shells(
+            initial_guess,
+            lower_bound,
+            upper_bound,
+            ELECTRON_AND_THERMAL_RESIDUAL_LIMITS,
         )
-        accepted_candidate = multiple_shell_result.x
         evaluation = self.evaluate_candidate(accepted_candidate)
-        try:
-            self.validate_evaluation(evaluation)
-        except RuntimeError as joint_failure:
-            logger.warning(
-                &quot;Joint thermal balance failed final closure; retrying failed &quot;
-                &quot;electron/heating shells: %s&quot;,
-                joint_failure,
-            )
-            local_residual_limits = np.array(
-                [
-                    THERMAL_BALANCE_RESIDUAL_LIMITS[&quot;electron_residual&quot;],
-                    THERMAL_BALANCE_RESIDUAL_LIMITS[&quot;fractional_heating&quot;],
-                ]
-            )
-            electron_residual = evaluation.electron_residual.to_numpy()
-            fractional_heating = evaluation.fractional_heating.to_numpy()
-            failed_shells = np.flatnonzero(
-                ~np.isfinite(electron_residual)
-                | ~np.isfinite(fractional_heating)
-                | (np.abs(electron_residual) &gt; local_residual_limits[0])
-                | (np.abs(fractional_heating) &gt; local_residual_limits[1])
-            )
-            if not len(failed_shells):
-                raise
-            accepted_candidate = accepted_candidate.copy()
-            for shell_idx in failed_shells:
-                shell_result = self.solve_single_shell(
-                    shell_idx,
-                    accepted_candidate,
-                    initial_guess,
-                    lower_bound,
-                    upper_bound,
-                )
-                shell_slice = slice(2 * shell_idx, 2 * shell_idx + 2)
-                accepted_candidate[shell_slice] = shell_result.x
-
-            evaluation = self.evaluate_candidate(accepted_candidate)
-            self.validate_evaluation(evaluation)
-
+        self.validate_evaluation(evaluation)
+        self.warn_failed_shells(evaluation)
         return accepted_candidate, evaluation</div>
+
+
+<div class="viewcode-block" id="ElectronThermalBalanceSolver.warn_failed_shells">
+<a class="viewcode-back" href="../../../../api/tardis.plasma.equilibrium.thermal_balance.html#tardis.plasma.equilibrium.thermal_balance.ElectronThermalBalanceSolver.warn_failed_shells">[docs]</a>
+    def warn_failed_shells(
+        self, evaluation: PlasmaEquilibriumEvaluation
+    ) -&gt; None:
+        &quot;&quot;&quot;Warn about shells outside their electron and heating limits.
+
+        Parameters
+        ----------
+        evaluation : tardis.plasma.equilibrium.evaluator.PlasmaEquilibriumEvaluation
+            Terminal equilibrium state.
+        &quot;&quot;&quot;
+        residuals = self.calculate_electron_and_thermal_residuals(evaluation)
+        residual_to_limit_ratio = (
+            np.abs(residuals).reshape(-1, 2)
+            / ELECTRON_AND_THERMAL_RESIDUAL_LIMITS
+        )
+        failed_shell_idx = np.flatnonzero(
+            ~self.find_converged_shells(residuals)
+        )
+        if len(failed_shell_idx):
+            logger.warning(
+                &quot;Thermal balance did not converge in %d of %d shells &quot;
+                &quot;(|residual| / limit); continuing from this state:\n%s&quot;,
+                len(failed_shell_idx),
+                len(residual_to_limit_ratio),
+                &quot;\n&quot;.join(
+                    f&quot;  shell {shell_idx}: electron &quot;
+                    f&quot;{residual_to_limit_ratio[shell_idx, 0]:.3g}, heating &quot;
+                    f&quot;{residual_to_limit_ratio[shell_idx, 1]:.3g}&quot;
+                    for shell_idx in failed_shell_idx
+                ),
+            )</div>
 </div>
 
 </pre></div>
@@ -4866,7 +5090,7 @@ class ElectronThermalBalanceSolver:
 
   <div role="contentinfo">
     <p>&#169; Copyright 2013-2026, TARDIS Collaboration.
-      <span class="lastupdated">Last updated on 02 Nov 2026.
+      <span class="lastupdated">Last updated on 08 Dec 2026.
       </span></p>
   </div>
 

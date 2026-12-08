@@ -9,6 +9,7 @@ Subpackages
 
    tardis.transport.montecarlo.configuration
    tardis.transport.montecarlo.estimators
+   tardis.transport.montecarlo.kernels
    tardis.transport.montecarlo.modes
    tardis.transport.montecarlo.packet_source
    tardis.transport.montecarlo.packets
@@ -24,6 +25,7 @@ Submodules
    tardis.transport.montecarlo.macro_atom
    tardis.transport.montecarlo.montecarlo_transport_state
    tardis.transport.montecarlo.nonhomologous_grid
+   tardis.transport.montecarlo.physics
    tardis.transport.montecarlo.progress_bars
    tardis.transport.montecarlo.utils
 

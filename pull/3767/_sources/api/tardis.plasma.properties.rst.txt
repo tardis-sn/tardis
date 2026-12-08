@@ -12,6 +12,7 @@ Submodules
    tardis.plasma.properties.general
    tardis.plasma.properties.helium_nlte
    tardis.plasma.properties.ion_number_density
+   tardis.plasma.properties.ion_population
    tardis.plasma.properties.legacy_property_collections
    tardis.plasma.properties.level_number_density
    tardis.plasma.properties.nlte

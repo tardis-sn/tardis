@@ -1,0 +1,7 @@
+tardis.transport.montecarlo.physics module
+==========================================
+
+.. automodule:: tardis.transport.montecarlo.physics
+   :members:
+   :show-inheritance:
+   :undoc-members:

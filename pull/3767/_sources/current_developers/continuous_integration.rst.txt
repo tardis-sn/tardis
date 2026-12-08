@@ -153,9 +153,6 @@ The following pairs use this setup:
    * - ``compare-regdata``
      - ``publish-regdata-comparison``
      - Regression-data comparison page and comment
-   * - ``mailmap``
-     - ``publish-mailmap``
-     - Failure guidance comment
    * - ``orcid-check``
      - ``publish-orcid``
      - Missing-ORCID guidance comment
@@ -327,7 +324,8 @@ includes environment installation, regression data configuration, and coverage
 report upload after tests finish.
 
 The ``full-tests`` label enables the separate ``full-tests`` workflow, which runs
-the complete test suite and JIT-disabled tests on a self-hosted runner.
+the CUDA formal integral tests and tests marked ``full_tests`` on a self-hosted
+runner.
 
 Release Pipeline
 ^^^^^^^^^^^^^^^^
