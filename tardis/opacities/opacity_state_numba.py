@@ -33,7 +33,7 @@ class OpacityStateNumba:
     transition_type: nb.int64[:]
     destination_level_id: nb.int64[:]
     transition_line_id: nb.int64[:]
-    continuum: ContinuumOpacityStateNumba.class_type.instance_type
+    continuum: ContinuumOpacityStateNumba
 
     def __init__(
         self,
