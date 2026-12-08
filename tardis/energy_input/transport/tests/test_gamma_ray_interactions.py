@@ -10,7 +10,10 @@ from tardis.energy_input.transport.gamma_ray_interactions import (
     pair_creation_packet,
     scatter_type,
 )
-from tardis.energy_input.transport.GXPacket import GXPacket, GXPacketStatus
+from tardis.energy_input.transport.GXPacket import (
+    GXPacket,
+    GXPacketStatus,
+)
 from tardis.energy_input.util import (
     ELECTRON_MASS_ENERGY_KEV,
     H_CGS_KEV,
@@ -93,9 +96,7 @@ def test_compton_scatter(basic_gamma_ray: GXPacket) -> None:
         basic_gamma_ray.time_start,
     )
 
-    scattered_direction = compton_scatter(
-        basic_gamma_ray, compton_angle, np.random.default_rng(1963)
-    )
+    scattered_direction = compton_scatter(basic_gamma_ray, compton_angle)
     scattered_comoving_direction = angle_aberration_gamma(
         scattered_direction,
         basic_gamma_ray.location,
@@ -124,9 +125,7 @@ def test_compton_scatter_preserves_unit_direction(
     basic_gamma_ray.direction = np.array([0.8, 0.6, 0.0])
     basic_gamma_ray.time_start = 2.0e5
 
-    scattered_direction = compton_scatter(
-        basic_gamma_ray, 0.5, np.random.default_rng(1963)
-    )
+    scattered_direction = compton_scatter(basic_gamma_ray, 0.5)
     scattered_comoving_direction = angle_aberration_gamma(
         scattered_direction,
         basic_gamma_ray.location,
@@ -151,7 +150,7 @@ def test_pair_creation(basic_gamma_ray: GXPacket) -> None:
     initial_direction = basic_gamma_ray.direction
     basic_gamma_ray.nu_cmf = 2 * ELECTRON_MASS_ENERGY_KEV / H_CGS_KEV
 
-    pair_creation_packet(basic_gamma_ray, np.random.default_rng(2))
+    pair_creation_packet(basic_gamma_ray)
 
     npt.assert_almost_equal(
         basic_gamma_ray.nu_cmf, ELECTRON_MASS_ENERGY_KEV / H_CGS_KEV
@@ -188,6 +187,6 @@ def test_scatter_type(
         compton_opacity,
         photoabsorption_opacity,
         total_opacity,
-        np.random.default_rng(1963),
+        0.5,
     )
     assert actual == expected

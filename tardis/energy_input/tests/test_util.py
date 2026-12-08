@@ -225,7 +225,7 @@ def test_get_perpendicular_vector() -> None:
     input_vector = np.array([0.3, 0.4, 0.5])
 
     random_perpendicular_vector = get_perpendicular_vector(
-        input_vector, np.random.default_rng(1963)
+        input_vector, 0.25, 0.4
     )
 
     dot_product = np.dot(input_vector, random_perpendicular_vector)
