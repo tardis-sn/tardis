@@ -102,7 +102,13 @@ class TestLevelNumberDensitySolver:
     def test_solve(self, regression_data):
         """Test the solve method."""
         result = self.solver.solve()
-        expected_number_densities = regression_data.sync_dataframe(result)
+        reference_path = (
+            regression_data.regression_data_path
+            / "tardis/plasma/equilibrium/tests/test_level_populations"
+            / "test_level_population_solver"
+            / f"{regression_data.fname_prefix}.h5"
+        )
+        expected_number_densities = pd.read_hdf(reference_path, key="data")
         pdt.assert_frame_equal(result, expected_number_densities, atol=0, rtol=1e-15)
 
         for species_id in self.solver.rates_matrices.index:

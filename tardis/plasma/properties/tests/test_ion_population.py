@@ -7,7 +7,7 @@ from tardis.plasma.properties.general import (
     BetaRadiation,
     GElectron,
 )
-from tardis.plasma.properties.ion_population import (
+from tardis.plasma.properties.ion_number_density import (
     PhiSahaNebular,
     RadiationFieldCorrection,
 )

@@ -63,7 +63,7 @@ from tardis.plasma.equilibrium.thermal_balance import (
     ElectronThermalBalanceSolver,
     ThermalBalanceSolver,
 )
-from tardis.plasma.properties.ion_population import RadiationFieldCorrection
+from tardis.plasma.properties.ion_number_density import RadiationFieldCorrection
 from tardis.plasma.radiation_field import DilutePlanckianRadiationField
 from tardis.simulation.convergence import ConvergenceSolver
 from tardis.spectrum.base import SpectrumSolver

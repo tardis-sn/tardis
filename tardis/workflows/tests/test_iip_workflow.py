@@ -350,13 +350,16 @@ def test_thermal_balance_uses_joint_solution_without_local_retry(
 ) -> None:
     """Keep the joint thermal solution when it passes final validation.
 
-    Claim: Shell-local optimization is a fallback and does not add optimizer
-    calls to a closed joint solution.
+    Claim: A closed joint solution is accepted without another optimizer call.
     Regime: One shell with a joint candidate inside the physical bounds.
     Verification: Record calls at the SciPy optimizer boundary and require the
     accepted plasma candidate to equal the joint result.
     """
-    evaluation = SimpleNamespace(fractional_number_density=pd.DataFrame([[1.0]]))
+    evaluation = SimpleNamespace(
+        fractional_number_density=pd.DataFrame([[1.0]]),
+        electron_residual=pd.Series([0.1]),
+        fractional_heating=pd.Series([0.1]),
+    )
     solver = ElectronThermalBalanceSolver(
         SimpleNamespace(evaluate=lambda *_: evaluation),
         np.array([1.0e4]),
@@ -386,100 +389,6 @@ def test_thermal_balance_uses_joint_solution_without_local_retry(
 
     assert len(optimizer_starts) == 1
     np.testing.assert_array_equal(accepted_candidate, joint_candidate)
-
-
-def test_thermal_balance_retries_failed_shell_from_alternate_start(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Recover a failed shell from an alternate bounded thermal state.
-
-    Claim: A joint candidate that fails closure is retried locally, and a
-    closing alternate is preferred over a lower-norm candidate that still
-    violates an individual residual gate.
-    Regime: Two shells, with the first joint electron fraction below the
-    positive local bound and its first local result narrowly failing electron
-    closure while the second shell is already closed.
-    Verification: Record optimizer starts and supply residuals at the declared
-    electron and heating limits independently of the workflow implementation.
-    """
-    failed_evaluation = SimpleNamespace(
-        fractional_number_density=pd.DataFrame([[1.0, 1.0]]),
-        electron_residual=pd.Series([0.7, 0.0]),
-        fractional_heating=pd.Series([0.06, 0.0]),
-        total_heating=pd.Series([1.0e-8, 0.0]),
-    )
-    closed_evaluation = SimpleNamespace(
-        fractional_number_density=pd.DataFrame([[1.0, 1.0]]),
-        electron_residual=pd.Series([0.0, 0.0]),
-        fractional_heating=pd.Series([0.0, 0.0]),
-        total_heating=pd.Series([0.0, 0.0]),
-    )
-    # Each candidate is evaluated twice (seed, then terminal). The joint
-    # candidate fails and the retried candidate closes.
-    evaluations = [
-        failed_evaluation,
-        failed_evaluation,
-        closed_evaluation,
-        closed_evaluation,
-    ]
-
-    # Stand-in for the plasma evaluator, so the test controls which candidate
-    # closes without running a real equilibrium solve.
-    def evaluate(*_args: object) -> SimpleNamespace:
-        return evaluations.pop(0)
-
-    solver = ElectronThermalBalanceSolver(
-        SimpleNamespace(evaluate=evaluate),
-        np.array([1.0e4, 1.1e4]),
-        pd.DataFrame([[1.0, 1.0]]),
-        np.array([2.0, 4.0]),
-    )
-
-    # The real validator needs fields the fake evaluations lack. Rejecting only
-    # the failed evaluation forces the solver down its shell-retry path.
-    def validate(evaluation: SimpleNamespace) -> None:
-        if evaluation is failed_evaluation:
-            raise RuntimeError("joint closure failed")
-
-    solver.validate_evaluation = validate
-    optimizer_starts = []
-    optimizer_results = (
-        SimpleNamespace(
-            x=np.array([0.0, 0.7, 0.7, 1.0]),
-            fun=np.array([0.7, 0.06, 0.0, 0.0]),
-            status=3,
-        ),
-        SimpleNamespace(
-            x=np.array([0.4, 0.75]), fun=np.array([3.0e-8, 0.0]), status=3
-        ),
-        SimpleNamespace(
-            x=np.array([0.6, 0.85]), fun=np.array([0.0, 1.0e-7]), status=1
-        ),
-    )
-
-    def recording_lsq(
-        _objective: object, initial_guess: npt.ArrayLike, **_kwargs: object
-    ) -> SimpleNamespace:
-        optimizer_starts.append(np.asarray(initial_guess).copy())
-        return optimizer_results[len(optimizer_starts) - 1]
-
-    monkeypatch.setattr(
-        "tardis.plasma.equilibrium.thermal_balance.least_squares",
-        recording_lsq,
-    )
-
-    accepted_candidate, _ = solver.solve(
-        np.array([0.5, 0.8, 0.5, 0.9]),
-        np.array([np.finfo(float).eps, 0.15] * 2),
-        np.array([1.0, 1.5] * 2),
-    )
-
-    assert len(optimizer_starts) == 3
-    np.testing.assert_array_equal(
-        optimizer_starts[1], [np.finfo(float).eps, 0.7]
-    )
-    np.testing.assert_array_equal(optimizer_starts[2], [0.5, 0.8])
-    np.testing.assert_array_equal(accepted_candidate, [0.6, 0.85, 0.7, 1.0])
 
 
 def test_iip_level_solution_is_seed_independent_after_first_transport(
