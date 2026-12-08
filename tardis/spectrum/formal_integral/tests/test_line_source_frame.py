@@ -68,7 +68,7 @@ def thin_line_ray() -> ThinLineRay:
 
 
 def test_numba_transforms_thin_line_emission(
-    ray: ThinLineRay,
+    thin_line_ray: ThinLineRay,
 ) -> None:
     """Check the frame transformation of an isolated emission line.
 
@@ -91,21 +91,21 @@ def test_numba_transforms_thin_line_emission(
     per-ray intensity before impact-parameter quadrature.
     """
     geometry = HomologousRadial1DGeometry(
-        ray.inner_radius / ray.time_explosion,
-        ray.outer_radius / ray.time_explosion,
+        thin_line_ray.inner_radius / thin_line_ray.time_explosion,
+        thin_line_ray.outer_radius / thin_line_ray.time_explosion,
         None,
         None,
-        ray.time_explosion,
+        thin_line_ray.time_explosion,
     ).to_numba()
-    mean_intensity = np.zeros_like(ray.line_source)
-    tau = np.zeros((ray.line_frequencies.size, 1))
+    mean_intensity = np.zeros_like(thin_line_ray.line_source)
+    tau = np.zeros((thin_line_ray.line_frequencies.size, 1))
     electron_density = np.zeros(1)
     temperature = 10_000.0  # K
     unused_indices = np.empty(0, dtype=np.int64)
     opacity_state = OpacityStateNumba(
         electron_density,
         np.array([temperature]),
-        ray.line_frequencies,
+        thin_line_ray.line_frequencies,
         tau,
         np.empty((0, 1)),
         unused_indices,
@@ -116,20 +116,20 @@ def test_numba_transforms_thin_line_emission(
     )
     _, intensities = numba_formal_integral(
         geometry,
-        ray.time_explosion.to_value(u.s),
+        thin_line_ray.time_explosion.to_value(u.s),
         opacity_state,
         temperature,
-        ray.observer_frequencies,
-        ray.line_source,
+        thin_line_ray.observer_frequencies,
+        thin_line_ray.line_source,
         mean_intensity,
         mean_intensity,
         tau,
         electron_density,
-        ray.impact_parameters.size,
+        thin_line_ray.impact_parameters.size,
     )
     npt.assert_allclose(
-        intensities[:, ray.ray_idx] / ray.impact_parameters[ray.ray_idx],
-        ray.expected_intensities,
+        intensities[:, thin_line_ray.ray_idx] / thin_line_ray.impact_parameters[thin_line_ray.ray_idx],
+        thin_line_ray.expected_intensities,
         rtol=1e-13,
         atol=0.0,
     )
@@ -138,7 +138,7 @@ def test_numba_transforms_thin_line_emission(
 @pytest.mark.skipif(
     not GPUs_available, reason="No GPU is available to test CUDA function"
 )
-def test_cuda_transforms_thin_line_emission(ray: ThinLineRay) -> None:
+def test_cuda_transforms_thin_line_emission(thin_line_ray: ThinLineRay) -> None:
     """Check the frame transformation in the CUDA ray kernel.
 
     Claim
@@ -155,38 +155,38 @@ def test_cuda_transforms_thin_line_emission(ray: ThinLineRay) -> None:
     Compare the ray intensity with the independent packet result
     j_line * c * t / nu_observer. The tolerance allows floating-point rounding.
     """
-    n_impact_parameters = ray.impact_parameters.size
-    mean_intensity = np.zeros_like(ray.line_source)
-    tau = np.zeros((ray.line_frequencies.size, 1))
+    n_impact_parameters = thin_line_ray.impact_parameters.size
+    mean_intensity = np.zeros_like(thin_line_ray.line_source)
+    tau = np.zeros((thin_line_ray.line_frequencies.size, 1))
     electron_density = np.zeros(1)
-    intensities = np.zeros((ray.observer_frequencies.size, n_impact_parameters))
+    intensities = np.zeros((thin_line_ray.observer_frequencies.size, n_impact_parameters))
     intersections = np.zeros((n_impact_parameters, 2))
     shell_ids = np.zeros_like(intersections, dtype=np.int64)
-    for frequency_idx in range(ray.observer_frequencies.size):
+    for frequency_idx in range(thin_line_ray.observer_frequencies.size):
         frequency_row = slice(frequency_idx, frequency_idx + 1)
         cuda_formal_integral[(1, 1), (1, n_impact_parameters)](
-            ray.inner_radius.to_value(u.cm),
-            ray.outer_radius.to_value(u.cm),
-            ray.time_explosion.to_value(u.s),
-            ray.line_frequencies,
+            thin_line_ray.inner_radius.to_value(u.cm),
+            thin_line_ray.outer_radius.to_value(u.cm),
+            thin_line_ray.time_explosion.to_value(u.s),
+            thin_line_ray.line_frequencies,
             10_000.0,  # K
-            ray.observer_frequencies[frequency_row],
+            thin_line_ray.observer_frequencies[frequency_row],
             1,
-            ray.line_source,
+            thin_line_ray.line_source,
             mean_intensity,
             mean_intensity,
             tau,
             electron_density,
             n_impact_parameters,
-            ray.impact_parameters,
+            thin_line_ray.impact_parameters,
             np.exp(-tau.T.ravel()),
             intensities[frequency_row],
             intersections,
             shell_ids,
         )
     npt.assert_allclose(
-        intensities[:, ray.ray_idx] / ray.impact_parameters[ray.ray_idx],
-        ray.expected_intensities,
+        intensities[:, thin_line_ray.ray_idx] / thin_line_ray.impact_parameters[thin_line_ray.ray_idx],
+        thin_line_ray.expected_intensities,
         rtol=1e-13,
         atol=0.0,
     )
