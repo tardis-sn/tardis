@@ -67,10 +67,8 @@ jobs:
         run: |
           pip install --no-deps lineid_plot
 
-      - name: Run tests
-        run: pytest tardis ${{ env.PYTEST_FLAGS }}
-      
-      - name: Run JIT-disabled tests
-        env:
-          NUMBA_DISABLE_JIT: "1"
-        run: pytest tardis/transport/montecarlo/tests/test_single_packet_loop.py tardis/energy_input/transport/tests/test_gamma_transport.py -k numba_disabled ${{ env.PYTEST_FLAGS }}
+      - name: Run CUDA tests
+        run: pytest tardis/spectrum/formal_integral/tests/test_cuda_formal_integral.py ${{ env.PYTEST_FLAGS }}
+
+      - name: Run full tests
+        run: pytest tardis ${{ env.PYTEST_FLAGS }} --full-tests -m full_tests

@@ -54,7 +54,6 @@ class ContinuumMacroAtomState:
         level_number_density: pd.DataFrame,
         electron_densities: pd.Series,
         t_electrons: npt.ArrayLike,
-        stimulated_recombination_cooling_estimator: pd.DataFrame | None = None,
     ) -> ContinuumMacroAtomState:
         """Format accepted equilibrium rates for continuum macro atoms.
 
@@ -78,8 +77,6 @@ class ContinuumMacroAtomState:
             Electron number densities for each shell.
         t_electrons : numpy.typing.ArrayLike
             Electron temperatures for each shell.
-        stimulated_recombination_cooling_estimator : pandas.DataFrame, optional
-            Estimated stimulated-recombination cooling, if available.
 
         Returns
         -------
@@ -206,13 +203,14 @@ class ContinuumMacroAtomState:
             * electron_densities.to_numpy()
             * threshold_energy.loc[photo_ion_index].to_numpy()[:, None]
         )
-        recombination_cooling = BoundFreeThermalRates(
+        # Lucy (2003), Eqs. (33)-(35): use spontaneous free-bound cooling.
+        # Stimulated recombination is accounted for by reduced absorption.
+        spontaneous_recombination_cooling = BoundFreeThermalRates(
             photo_ion_cross_sections
         ).calculate_cooling_rate(
             ion_number_density,
             electron_distribution,
             level_to_continuum_saha_factor,
-            stimulated_recombination_cooling_estimator,
         )
 
         excitation_total, excitation_array = _normalize_cooling_rates(
@@ -222,7 +220,7 @@ class ContinuumMacroAtomState:
             ionization_cooling
         )
         recombination_total, recombination_array = _normalize_cooling_rates(
-            recombination_cooling
+            spontaneous_recombination_cooling
         )
         free_free_solver = FreeFreeThermalRates()
         free_free_factor = free_free_solver.heating_factor(

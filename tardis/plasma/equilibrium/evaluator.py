@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import astropy.units as u
 import numpy as np
@@ -61,6 +61,10 @@ from tardis.transport.montecarlo.estimators.estimators_continuum import (
     EstimatorsContinuum,
 )
 
+# Level equations close when every scaled residual is below this fraction of the
+# total rate into and out of its level.
+LEVEL_RESIDUAL_LIMIT = 1e-10
+
 
 @dataclass(frozen=True)
 class PlasmaEquilibriumEvaluation:
@@ -85,6 +89,8 @@ class PlasmaEquilibriumEvaluation:
     level_to_continuum_saha_factor: pd.DataFrame
     lte_ion_number_density: pd.DataFrame
     lte_level_number_density: pd.DataFrame
+    relative_trial_level_residual: pd.DataFrame
+    relative_level_residual: pd.DataFrame
 
 
 def calculate_lte_number_densities(
@@ -150,7 +156,12 @@ def calculate_nlte_level_number_density_residual(
     sobolev: SobolevInputs,
     level_density: npt.NDArray[np.float64] | None = None,
     bound_bound_rates: BoundBoundMatrixRates | None = None,
-) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64], float]:
+) -> tuple[
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+    float,
+    npt.NDArray[np.float64],
+]:
     """Calculate the reduced fixed-density NLTE level residual.
 
     The auxiliary continuum ratio is eliminated algebraically as
@@ -186,9 +197,11 @@ def calculate_nlte_level_number_density_residual(
 
     Returns
     -------
-    tuple[numpy.ndarray, numpy.ndarray, float]
-        Component level residual, candidate Sobolev escape probabilities, and
-        the reduced ionized-to-neutral ratio.
+    tuple[numpy.ndarray, numpy.ndarray, float, numpy.ndarray]
+        Component level residual, candidate Sobolev escape probabilities, the
+        reduced ionized-to-neutral ratio, and the total rate of each equation:
+        the sum of the magnitudes of its inflow and outflow terms, and 1 for
+        the normalization equation.
     """
     level_fractions = np.asarray(level_fractions, dtype=np.float64)
     total_recombination_rates = level_rates.recombination.copy()
@@ -239,13 +252,88 @@ def calculate_nlte_level_number_density_residual(
         beta_sobolev,
     )
     level_rate_matrix += level_rates.ionization_loss_matrix
+    total_rate = np.abs(level_rate_matrix * level_fractions).sum(
+        axis=1
+    ) + np.abs(total_recombination_rates * ionized_to_neutral_ratio)
+    total_rate[0] = 1.0
     level_rate_matrix[0, :] = 1.0
     level_residual = (
         level_rate_matrix @ level_fractions
         + total_recombination_rates * ionized_to_neutral_ratio
     )
     level_residual[0] -= 1.0
-    return level_residual, beta_sobolev, ionized_to_neutral_ratio
+    return level_residual, beta_sobolev, ionized_to_neutral_ratio, total_rate
+
+
+def calculate_relative_level_residual(
+    level_residual: npt.NDArray[np.float64],
+    total_rate: npt.NDArray[np.float64],
+) -> npt.NDArray[np.float64]:
+    """Express level residuals relative to the total rate of each equation.
+
+    An absolute residual depends on the unit of time and on how fast a level
+    is populated. Dividing by the sum of the magnitudes of the rates that
+    enter the equation measures how well the equation balances.
+
+    Parameters
+    ----------
+    level_residual : numpy.ndarray
+        Residual of each level equation.
+    total_rate : numpy.ndarray
+        Total rate of each equation from
+        ``calculate_nlte_level_number_density_residual``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Relative residual; equations without any rate keep their absolute
+        residual.
+    """
+    return np.divide(
+        level_residual,
+        total_rate,
+        out=np.array(level_residual, dtype=np.float64),
+        where=total_rate > 0.0,
+    )
+
+
+def restrict_sobolev_to_rate_lines(
+    sobolev: SobolevInputs,
+    bound_bound_rates: BoundBoundMatrixRates,
+) -> tuple[SobolevInputs, BoundBoundMatrixRates]:
+    """Restrict Sobolev inputs to the lines used by one bound-bound matrix.
+
+    The reduced level residual only reads the escape probabilities of lines
+    referenced by ``bound_bound_rates.beta_line_idx``. Calculating escape
+    probabilities for those lines alone gives the same matrix without the cost
+    of every line in the model.
+
+    Parameters
+    ----------
+    sobolev : SobolevInputs
+        Line geometry for all lines whose escape probabilities may be needed.
+    bound_bound_rates : BoundBoundMatrixRates
+        Prepared bound-bound rates whose ``beta_line_idx`` refers to positions
+        in ``sobolev.line_indices``. Negative positions mark transitions
+        without a line.
+
+    Returns
+    -------
+    tuple[SobolevInputs, BoundBoundMatrixRates]
+        Sobolev inputs for the referenced lines only, and bound-bound rates
+        whose ``beta_line_idx`` refers to positions in the restricted inputs.
+    """
+    beta_line_idx = bound_bound_rates.beta_line_idx
+    has_line = beta_line_idx >= 0
+    used_line_idx = np.unique(beta_line_idx[has_line])
+    restricted_beta_line_idx = np.full_like(beta_line_idx, -1)
+    restricted_beta_line_idx[has_line] = np.searchsorted(
+        used_line_idx, beta_line_idx[has_line]
+    )
+    return (
+        replace(sobolev, line_indices=sobolev.line_indices[used_line_idx]),
+        replace(bound_bound_rates, beta_line_idx=restricted_beta_line_idx),
+    )
 
 
 @dataclass(frozen=True)
@@ -259,6 +347,7 @@ class IntermediateThermalState:
     continuum_coefficients: ContinuumCoefficientState
     thermal_partition_function: pd.DataFrame
     thermal_level_boltzmann_factor: pd.DataFrame
+    collisional_rate_coefficients: pd.DataFrame
 
 
 @dataclass(frozen=True)
@@ -271,6 +360,7 @@ class SolvedLevelState:
     fractional_number_density: pd.DataFrame
     trial_escape_probability: pd.DataFrame
     trial_level_residual: pd.DataFrame
+    relative_trial_level_residual: pd.DataFrame
     hydrogen_index: pd.MultiIndex
     bound_bound_rates: tuple[BoundBoundMatrixRates, ...]
 
@@ -417,6 +507,11 @@ class PlasmaEquilibriumEvaluator:
             thermal_balance_arguments or {}
         )
         self.reference_electron_temperature = reference_electron_temperature
+        # The reference temperature is fixed, so its collisional rates are
+        # calculated on first use and reused by every later evaluation.
+        self._reference_collisional_rate_coefficients: pd.DataFrame | None = (
+            None
+        )
         self.dilute_radiation = dilute_radiation
 
     def calculate_nebular_ionization_factor(
@@ -442,7 +537,8 @@ class PlasmaEquilibriumEvaluator:
         dilution_factor = self.dilute_radiation.dilution_factor
         beta_radiation = BetaRadiation(None).calculate(radiation_temperature)
         radiation_field_correction = RadiationFieldCorrection(
-            delta_treatment=self.dilute_radiation.delta_treatment
+            delta_treatment=self.dilute_radiation.delta_treatment,
+            chi_0_species=self.dilute_radiation.chi_0_species,
         ).calculate(
             dilution_factor,
             self.ionization_data,
@@ -613,8 +709,16 @@ class PlasmaEquilibriumEvaluator:
         sobolev_inputs: SobolevInputs,
         level_density: npt.NDArray[np.float64] | None = None,
         bound_bound_rates: BoundBoundMatrixRates | None = None,
-    ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64], float]:
-        """Evaluate one level residual at an explicit electron density."""
+    ) -> tuple[
+        npt.NDArray[np.float64],
+        npt.NDArray[np.float64],
+        float,
+        npt.NDArray[np.float64],
+    ]:
+        """Evaluate one level residual at an explicit electron density.
+
+        Returns the outputs of ``calculate_nlte_level_number_density_residual``.
+        """
         total_ionization_rates = continuum_rates.photoionization + (
             continuum_rates.collisional_ionization * electron_density
         )
@@ -638,7 +742,7 @@ class PlasmaEquilibriumEvaluator:
                 np.array([electron_temperature]) * u.K,
                 np.array([electron_density]) / u.cm**3,
             )
-        residual, beta_sobolev, ionized_to_neutral_ratio = (
+        residual, beta_sobolev, ionized_to_neutral_ratio, total_rate = (
             calculate_nlte_level_number_density_residual(
                 level_fractions,
                 level_rates,
@@ -652,7 +756,7 @@ class PlasmaEquilibriumEvaluator:
                 bound_bound_rates,
             )
         )
-        return residual, beta_sobolev, ionized_to_neutral_ratio
+        return residual, beta_sobolev, ionized_to_neutral_ratio, total_rate
 
     def _calculate_level_solution(
         self,
@@ -669,8 +773,15 @@ class PlasmaEquilibriumEvaluator:
         float,
         npt.NDArray[np.float64],
         npt.NDArray[np.float64],
+        npt.NDArray[np.float64],
     ]:
-        """Solve one shell's normalized reduced level equations."""
+        """Solve one shell's normalized reduced level equations.
+
+        A solution is accepted once every level equation closes to
+        ``LEVEL_RESIDUAL_LIMIT`` of its total rate. Returns the fractions,
+        the ionized-to-neutral ratio, the escape probabilities, and the
+        absolute and relative level residuals.
+        """
         if bound_bound_rates is None:
             shell_j_blues = self.j_blues.iloc[:, [shell_idx]].copy()
             shell_j_blues.columns = pd.RangeIndex(1)
@@ -685,10 +796,18 @@ class PlasmaEquilibriumEvaluator:
                 self.hydrogen_species,
                 sobolev_inputs.line_index,
             )[0]
+        residual_sobolev_inputs, residual_bound_bound_rates = (
+            restrict_sobolev_to_rate_lines(sobolev_inputs, bound_bound_rates)
+        )
 
-        def residual(
+        def calculate_trial_level_state(
             level_fractions: npt.NDArray[np.float64],
-        ) -> npt.NDArray[np.float64]:
+        ) -> tuple[
+            npt.NDArray[np.float64],
+            npt.NDArray[np.float64],
+            float,
+            npt.NDArray[np.float64],
+        ]:
             return self._calculate_level_state(
                 shell_idx,
                 electron_density,
@@ -696,9 +815,14 @@ class PlasmaEquilibriumEvaluator:
                 level_fractions,
                 continuum_rates,
                 number_density_geometry,
-                sobolev_inputs,
-                bound_bound_rates=bound_bound_rates,
-            )[0]
+                residual_sobolev_inputs,
+                bound_bound_rates=residual_bound_bound_rates,
+            )
+
+        def residual(
+            level_fractions: npt.NDArray[np.float64],
+        ) -> npt.NDArray[np.float64]:
+            return calculate_trial_level_state(level_fractions)[0]
 
         def calculate_physical_level_residual(
             candidate: npt.NDArray[np.float64],
@@ -709,10 +833,20 @@ class PlasmaEquilibriumEvaluator:
                 or candidate.sum() <= 0.0
             ):
                 return np.inf
-            candidate_residual = residual(candidate / candidate.sum())
+            candidate_residual, _, _, total_rate = calculate_trial_level_state(
+                candidate / candidate.sum()
+            )
             if not np.isfinite(candidate_residual).all():
                 return np.inf
-            return float(np.max(np.abs(candidate_residual)))
+            return float(
+                np.max(
+                    np.abs(
+                        calculate_relative_level_residual(
+                            candidate_residual, total_rate
+                        )
+                    )
+                )
+            )
 
         # An empirical per-level floor lets a retry repopulate excited levels
         # depleted by the previous thermal state while retaining its shape.
@@ -728,7 +862,7 @@ class PlasmaEquilibriumEvaluator:
             if seed_idx == 0 or root_residual < best_residual:
                 level_solution = root_solution
                 best_residual = root_residual
-            if best_residual <= 1e-10:
+            if best_residual <= LEVEL_RESIDUAL_LIMIT:
                 break
 
             # Log ratios preserve positive, normalized number densities while
@@ -736,7 +870,9 @@ class PlasmaEquilibriumEvaluator:
             def calculate_log_ratio_residual(
                 log_ratios: npt.NDArray[np.float64],
             ) -> npt.NDArray[np.float64]:
-                return residual(softmax(np.concatenate(([0.0], log_ratios))))[1:]
+                return residual(softmax(np.concatenate(([0.0], log_ratios))))[
+                    1:
+                ]
 
             minimum_fraction = np.finfo(np.float64).eps
             initial_log_ratios = np.log(
@@ -751,14 +887,12 @@ class PlasmaEquilibriumEvaluator:
                 gtol=1e-14,
                 max_nfev=3000,
             )
-            log_fractions = softmax(
-                np.concatenate(([0.0], log_solution.x))
-            )
+            log_fractions = softmax(np.concatenate(([0.0], log_solution.x)))
             log_residual = calculate_physical_level_residual(log_fractions)
             if log_residual < best_residual:
                 level_solution = log_fractions
                 best_residual = log_residual
-            if best_residual <= 1e-10:
+            if best_residual <= LEVEL_RESIDUAL_LIMIT:
                 break
         if not np.isfinite(level_solution).all():
             raise ValueError(
@@ -774,7 +908,7 @@ class PlasmaEquilibriumEvaluator:
             )
 
         fractions = level_solution / level_solution.sum()
-        level_residual, beta_sobolev, ionized_to_neutral_ratio = (
+        level_residual, beta_sobolev, ionized_to_neutral_ratio, total_rate = (
             self._calculate_level_state(
                 shell_idx,
                 electron_density,
@@ -805,6 +939,7 @@ class PlasmaEquilibriumEvaluator:
             ionized_to_neutral_ratio,
             beta_sobolev,
             level_residual,
+            calculate_relative_level_residual(level_residual, total_rate),
         )
 
     def _hydrogen_index(self) -> pd.MultiIndex:
@@ -833,6 +968,7 @@ class PlasmaEquilibriumEvaluator:
         ionized_to_neutral_ratios: list[float] = []
         trial_escape_probabilities: list[npt.NDArray[np.float64]] = []
         trial_residuals: list[npt.NDArray[np.float64]] = []
+        relative_trial_residuals: list[npt.NDArray[np.float64]] = []
         full_number_density = pd.DataFrame(
             np.column_stack(
                 [
@@ -854,6 +990,7 @@ class PlasmaEquilibriumEvaluator:
                 electron_distribution,
                 self.hydrogen_species,
                 self.sobolev_inputs[0].line_index,
+                thermal_state.collisional_rate_coefficients,
             )
         )
         for shell_idx, (
@@ -889,6 +1026,7 @@ class PlasmaEquilibriumEvaluator:
             ionized_to_neutral_ratios.append(shell_result[1])
             trial_escape_probabilities.append(shell_result[2])
             trial_residuals.append(shell_result[3])
+            relative_trial_residuals.append(shell_result[4])
 
         hydrogen_index = self._hydrogen_index()
         columns = self.elemental_number_density.columns
@@ -906,6 +1044,11 @@ class PlasmaEquilibriumEvaluator:
             ),
             pd.DataFrame(
                 np.asarray(trial_residuals).T,
+                index=hydrogen_index,
+                columns=columns,
+            ),
+            pd.DataFrame(
+                np.asarray(relative_trial_residuals).T,
                 index=hydrogen_index,
                 columns=columns,
             ),
@@ -1084,9 +1227,14 @@ class PlasmaEquilibriumEvaluator:
         absolute_levels: pd.DataFrame,
         state: SolvedLevelState,
         thermal_state: IntermediateThermalState,
-    ) -> pd.DataFrame:
-        """Re-evaluate reduced equations at the terminal density."""
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Re-evaluate reduced equations at the terminal density.
+
+        Returns the absolute residuals and the residuals relative to the
+        total rate of each equation.
+        """
         residuals = []
+        relative_residuals = []
         for shell_idx, (
             continuum_rates,
             number_density_geometry,
@@ -1099,24 +1247,35 @@ class PlasmaEquilibriumEvaluator:
                 strict=True,
             )
         ):
-            residuals.append(
-                self._calculate_level_state(
-                    shell_idx,
-                    final_density.iloc[shell_idx],
-                    electron_temperature[shell_idx],
-                    state.fractions[shell_idx],
-                    continuum_rates,
-                    number_density_geometry,
-                    sobolev_inputs,
-                    absolute_levels.iloc[:, shell_idx].to_numpy(dtype=float),
-                    state.bound_bound_rates[shell_idx],
-                )[0]
+            residual, _, _, total_rate = self._calculate_level_state(
+                shell_idx,
+                final_density.iloc[shell_idx],
+                electron_temperature[shell_idx],
+                state.fractions[shell_idx],
+                continuum_rates,
+                number_density_geometry,
+                sobolev_inputs,
+                absolute_levels.iloc[:, shell_idx].to_numpy(dtype=float),
+                state.bound_bound_rates[shell_idx],
             )
-        return pd.DataFrame(
+            residuals.append(residual)
+            relative_residuals.append(
+                calculate_relative_level_residual(residual, total_rate)
+            )
+
+        residuals_df = pd.DataFrame(
             np.asarray(residuals).T,
             index=state.hydrogen_index,
             columns=self.elemental_number_density.columns,
         )
+
+        relative_residuals_df = pd.DataFrame(
+            np.asarray(relative_residuals).T,
+            index=state.hydrogen_index,
+            columns=self.elemental_number_density.columns,
+        )
+
+        return residuals_df, relative_residuals_df
 
     def _calculate_heating(
         self,
@@ -1130,9 +1289,7 @@ class PlasmaEquilibriumEvaluator:
             return None, None
         solver_arguments = deepcopy(self.thermal_balance_arguments)
         electron_rate_solver = self.rate_matrix_solver.electron_rate_solver
-        collisional_rates = electron_rate_solver.solve(
-            final_electron_distribution.temperature
-        )
+        collisional_rates = thermal_state.collisional_rate_coefficients
         transition_count = len(collisional_rates) // 2
         transition_index = electron_rate_solver.all_collisional_strengths_index
         collisional_excitation = collisional_rates.iloc[
@@ -1146,9 +1303,13 @@ class PlasmaEquilibriumEvaluator:
         collisional_excitation.columns = absolute_levels.columns
         collisional_deexcitation.columns = absolute_levels.columns
         if self.reference_electron_temperature is not None:
-            reference_rates = electron_rate_solver.solve(
-                self.reference_electron_temperature
-            )
+            if self._reference_collisional_rate_coefficients is None:
+                self._reference_collisional_rate_coefficients = (
+                    electron_rate_solver.solve(
+                        self.reference_electron_temperature
+                    )
+                )
+            reference_rates = self._reference_collisional_rate_coefficients
             reference_excitation = reference_rates.iloc[
                 :transition_count
             ].copy()
@@ -1234,6 +1395,9 @@ class PlasmaEquilibriumEvaluator:
             continuum_coefficients,
             thermal_partition_function,
             thermal_level_boltzmann_factor,
+            self.rate_matrix_solver.electron_rate_solver.solve(
+                trial_electron_distribution.temperature
+            ),
         )
         level_state = self._solve_levels(
             trial_density,
@@ -1294,12 +1458,14 @@ class PlasmaEquilibriumEvaluator:
             ion_number_density,
             thermal_state,
         )
-        final_residual = self._calculate_final_residual(
-            final_density,
-            electron_temperature,
-            absolute_levels,
-            level_state,
-            thermal_state,
+        final_residual, relative_final_residual = (
+            self._calculate_final_residual(
+                final_density,
+                electron_temperature,
+                absolute_levels,
+                level_state,
+                thermal_state,
+            )
         )
 
         return PlasmaEquilibriumEvaluation(
@@ -1325,4 +1491,6 @@ class PlasmaEquilibriumEvaluator:
             thermal_state.level_to_continuum_saha_factor,
             lte_ion_number_density,
             lte_level_number_density,
+            level_state.relative_trial_level_residual,
+            relative_final_residual,
         )

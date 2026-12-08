@@ -9,6 +9,7 @@ from scipy.interpolate import interp1d
 
 from tardis import constants as const
 from tardis.io.atom_data.parse_atom_data import parse_atom_data
+from tardis.io.configuration.config_reader import Configuration
 from tardis.model import SimulationState
 from tardis.opacities.continuum.continuum_state import ContinuumOpacityState
 from tardis.opacities.continuum.macro_atom_state import (
@@ -17,7 +18,9 @@ from tardis.opacities.continuum.macro_atom_state import (
 from tardis.opacities.macro_atom.macroatom_solver import (
     ContinuumMacroAtomSolver,
 )
+from tardis.opacities.macro_atom.macroatom_state import MacroAtomState
 from tardis.opacities.opacity_solver import OpacitySolver
+from tardis.opacities.opacity_state import OpacityState
 from tardis.opacities.tau_sobolev import (
     SOBOLEV_COEFFICIENT,
     calculate_beta_sobolev,
@@ -60,6 +63,7 @@ from tardis.plasma.equilibrium.thermal_balance import (
     ElectronThermalBalanceSolver,
     ThermalBalanceSolver,
 )
+from tardis.plasma.properties.ion_population import RadiationFieldCorrection
 from tardis.plasma.radiation_field import DilutePlanckianRadiationField
 from tardis.simulation.convergence import ConvergenceSolver
 from tardis.spectrum.base import SpectrumSolver
@@ -78,16 +82,22 @@ from tardis.workflows.workflow_logger import WorkflowLogger
 # logging support
 logger = logging.getLogger(__name__)
 
+# Relative n_e convergence threshold of the initial ionization solve.
+INITIAL_ELECTRON_NUMBER_DENSITY_CONVERGENCE_THRESHOLD = 1e-10
+# The ionization-energy table indexes the H I threshold by the upper ion.
+IIP_CHI_0_SPECIES = (1, 1)
+
 
 class TypeIIPWorkflow:
     """Coordinate Type IIP plasma, transport, and thermal-balance solves."""
 
     show_progress_bars = Environment.allows_widget_display()
-    enable_virtual_packet_logging = False
     log_level = None
     specific_log_level = None
 
-    def __init__(self, configuration, csvy=False):
+    def __init__(
+        self, configuration: Configuration, csvy: bool = False
+    ) -> None:
         """Initialize a TARDIS workflow for Type IIP supernovae.
 
         Notes
@@ -95,10 +105,11 @@ class TypeIIPWorkflow:
         - Hydrogen is the traditional NLTE species with others treated in dilute-LTE
         - The plasma is created in LTE first to bootstrap the NLTE plasma
         - Hydrogen is locked in case B recombination
+        - The nebular radiation field correction uses the H I ionization threshold
 
         Parameters
         ----------
-        configuration : Configuration
+        configuration : tardis.io.configuration.config_reader.Configuration
             Configuration object for the simulation
         csvy : bool, optional
             Set true if the configuration uses CSVY, by default False
@@ -152,6 +163,9 @@ class TypeIIPWorkflow:
 
         factory = PlasmaSolverFactory(self.atom_data, configuration)
         factory.helium_treatment = "none"
+        factory.electron_number_density_convergence_threshold = (
+            INITIAL_ELECTRON_NUMBER_DENSITY_CONVERGENCE_THRESHOLD
+        )
         factory.legacy_nlte_species = list(
             dict.fromkeys([*factory.legacy_nlte_species, (1, 0)])
         )
@@ -160,6 +174,9 @@ class TypeIIPWorkflow:
             "tardis.plasma.properties.property_collections",
             configuration,
             allow_continuum=True,
+        )
+        factory.property_kwargs[RadiationFieldCorrection]["chi_0_species"] = (
+            IIP_CHI_0_SPECIES
         )
 
         # force hydrogen Lymann photoion x-sect to 0.0
@@ -232,14 +249,19 @@ class TypeIIPWorkflow:
                 factory.continuum_interaction_species_multi_index.tolist()
             ),
             line_interaction_type=line_interaction_type,
-            nthreads=configuration.montecarlo.nthreads,
+            nthreads=continuum_interactions.nthreads,
+            markov_chain_mode=continuum_interactions.markov_chain.mode,
+            markov_chain_elements=tuple(
+                continuum_interactions.markov_chain.elements
+            ),
+            markov_chain_include_thermal_pool=continuum_interactions.markov_chain.include_thermal_pool,
+            markov_chain_include_ionization_pool=continuum_interactions.markov_chain.include_ionization_pool,
         )
 
         self.transport_state = None
         self.transport_solver = MCTransportSolverIIP.from_config(
             configuration,
             packet_source=self.simulation_state.packet_source,
-            enable_virtual_packet_logging=self.enable_virtual_packet_logging,
         )
 
         # Luminosity filter frequencies
@@ -275,6 +297,8 @@ class TypeIIPWorkflow:
 
         self.final_iteration_packet_count = int(final_iteration_packet_count)
 
+        # IIP mode does not currently support virtual packets, so the final
+        # iteration never retains real-packet histories for them
         self.virtual_packet_count = int(
             configuration.montecarlo.no_of_virtual_packets
         )
@@ -313,15 +337,6 @@ class TypeIIPWorkflow:
         plasma = self.plasma_solver
         self._continuum_coefficients = continuum_coefficients
         self._level_to_continuum_saha_factor = level_to_continuum_saha_factor
-        stimulated_cooling = None
-        if self._continuum_estimators is not None:
-            stimulated_cooling = pd.DataFrame(
-                np.asarray(
-                    self._continuum_estimators["stim_recomb_cooling_estimator"]
-                ),
-                index=plasma.level2continuum_idx.index,
-                columns=plasma.level_number_density.columns,
-            )
         self.continuum_macro_atom_state = (
             ContinuumMacroAtomState.from_equilibrium(
                 plasma.atomic_data,
@@ -333,7 +348,6 @@ class TypeIIPWorkflow:
                 plasma.level_number_density,
                 plasma.electron_densities,
                 plasma.t_electrons,
-                stimulated_cooling,
             )
         )
         self.continuum_opacity_state = ContinuumOpacityState.from_equilibrium(
@@ -477,8 +491,8 @@ class TypeIIPWorkflow:
 
     def check_convergence(
         self,
-        estimated_values,
-    ):
+        estimated_values: dict,
+    ) -> bool:
         """Check convergence status for a dict of estimated values.
 
         Parameters
@@ -512,6 +526,15 @@ class TypeIIPWorkflow:
                 self.consecutive_converges_count,
                 hold_iterations + 1,
             )
+            if (
+                self.consecutive_converges_count == hold_iterations + 1
+                and not self.convergence_strategy.stop_if_converged
+            ):
+                logger.info(
+                    "Convergence criteria met, but "
+                    "convergence_strategy.stop_if_converged is False. "
+                    "Set it to True to stop once converged."
+                )
             return self.consecutive_converges_count >= hold_iterations + 1
 
         self.consecutive_converges_count = 0
@@ -864,6 +887,7 @@ class TypeIIPWorkflow:
                 plasma.level_boltzmann_factor.copy(deep=True),
                 plasma.partition_function.copy(deep=True),
                 self.configuration.plasma.get("delta_treatment", None),
+                chi_0_species=IIP_CHI_0_SPECIES,
             ),
         )
 
@@ -1118,7 +1142,7 @@ class TypeIIPWorkflow:
         norm_factor *= np.sqrt(t_electrons)
         return norm_factor
 
-    def solve_opacity(self):
+    def solve_opacity(self) -> dict[str, OpacityState | MacroAtomState]:
         """Solve the opacity state and any associated objects.
 
         Returns
@@ -1136,6 +1160,16 @@ class TypeIIPWorkflow:
         )
         continuum_rates = self.continuum_macro_atom_state
 
+        # Release both owners of the previous matrix before rebuilding it.
+        if hasattr(self, "opacity_states"):
+            self.opacity_states[
+                "macro_atom_state"
+            ].absorbing_probability_matrix = None
+        if self.transport_state is not None:
+            self.transport_state.continuum_state_numba.absorbing_markov_probabilities = np.empty(
+                (0, 0, 0), dtype=np.float64
+            )
+
         macro_atom_state = self.macro_atom_solver.solve(
             self.plasma_solver.j_blues,
             opacity_state.beta_sobolev,
@@ -1149,9 +1183,7 @@ class TypeIIPWorkflow:
             "macro_atom_state": macro_atom_state,
         }
 
-    def solve_montecarlo(
-        self, opacity_states, no_of_real_packets, no_of_virtual_packets=0
-    ):
+    def solve_montecarlo(self, opacity_states, no_of_real_packets):
         """Solve the Monte Carlo process.
 
         Parameters
@@ -1160,8 +1192,6 @@ class TypeIIPWorkflow:
             Opacity and (optionally) Macro Atom states.
         no_of_real_packets : int
             Number of real packets to simulate
-        no_of_virtual_packets : int, optional
-            Number of virtual packets to simulate per interaction, by default 0
 
         """
         opacity_state = opacity_states["opacity_state"]
@@ -1173,7 +1203,6 @@ class TypeIIPWorkflow:
             macro_atom_state,
             self.continuum_opacity_state,
             no_of_real_packets,
-            no_of_virtual_packets=no_of_virtual_packets,
             iteration=self.completed_iterations,
         )
 
@@ -1217,6 +1246,8 @@ class TypeIIPWorkflow:
                 _estimated_radfield_properties,
             ) = self.get_convergence_estimates()
 
+            self.converged = self.check_convergence(estimated_values)
+
             self.solve_simulation_state(estimated_values)
 
             normalized_continuum_estimators, damped_normalized_j_blues = (
@@ -1233,7 +1264,6 @@ class TypeIIPWorkflow:
 
             self.solve_continuum_state(normalized_continuum_estimators)
 
-            self.converged = self.check_convergence(estimated_values)
             self.completed_iterations += 1
             if self.converged and self.convergence_strategy.stop_if_converged:
                 break
@@ -1248,7 +1278,6 @@ class TypeIIPWorkflow:
         self.solve_montecarlo(
             self.opacity_states,
             self.final_iteration_packet_count,
-            self.virtual_packet_count,
         )
 
         self.initialize_spectrum_solver()

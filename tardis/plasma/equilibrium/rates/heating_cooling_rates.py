@@ -137,7 +137,7 @@ class BoundFreeThermalRates:
         stimulated_recombination_estimator: pd.DataFrame | None = None,
     ) -> pd.DataFrame:
         """Calculate free-bound cooling rates for each recombining level."""
-        # Lucy 03 eq 59
+        # Lucy (2003), Eq. (33): spontaneous free-bound cooling.
         nu_i = self.photoionization_cross_sections.nu.groupby(
             level=[0, 1, 2]
         ).first()
@@ -203,6 +203,7 @@ class BoundFreeThermalRates:
             * ion_cooling_factor
         )
 
+        # Lucy (2003), Eq. (59): include stimulated cooling for thermal balance.
         if stimulated_recombination_estimator is not None:
             stimulated_recombination_cooling_rate = (
                 stimulated_recombination_estimator
@@ -434,7 +435,7 @@ class CollisionalBoundThermalRates:
         upper_level_number_density = level_number_density.loc[upper_index]
 
         ### HEATING
-        # Lucy 03 eq 33 "similar"
+        # Lucy (2003), Section 6.4: the de-excitation counterpart to Eq. (31).
 
         heating_rate = (
             electron_density.cgs.value
@@ -447,7 +448,7 @@ class CollisionalBoundThermalRates:
         ).sum(axis=0)
 
         ### COOLING
-        # Lucy 03 eq 33 "similar"
+        # Lucy (2003), Eq. (31): collisional excitation cooling.
 
         cooling_rate = (
             electron_density.cgs.value

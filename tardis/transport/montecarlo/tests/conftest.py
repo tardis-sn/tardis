@@ -121,7 +121,7 @@ def verysimple_time_explosion(nb_simulation_verysimple):
 @pytest.fixture(scope="package")
 def verysimple_vpacket_collection(nb_simulation_verysimple):
     spectrum_frequency_grid = (
-        nb_simulation_verysimple.transport.spectrum_frequency_grid.value
+        nb_simulation_verysimple.spectrum_solver.spectrum_frequency_grid.value
     )
     return VPacketCollection(
         source_rpacket_index=0,
@@ -136,7 +136,7 @@ def verysimple_vpacket_collection(nb_simulation_verysimple):
 @pytest.fixture(scope="package")
 def verysimple_3vpacket_collection(nb_simulation_verysimple):
     spectrum_frequency_grid = (
-        nb_simulation_verysimple.transport.spectrum_frequency_grid.value
+        nb_simulation_verysimple.spectrum_solver.spectrum_frequency_grid.value
     )
     return VPacketCollection(
         source_rpacket_index=0,
@@ -178,6 +178,44 @@ def static_packet():
 
 
 @pytest.fixture
+def line_search_velocity_parameters() -> tuple[float, float]:
+    """Return slope (s^-1) and intercept (cm/s) of the monotonic test flow."""
+    return 8.0e-7, 2.0e7
+
+
+@pytest.fixture
+def line_search_geometry(
+    line_search_velocity_parameters: tuple[float, float],
+) -> NumbaRadial1DGeometry:
+    """Return a nonhomologous shell with positive projected velocity gradient."""
+    velocity_gradient, velocity_intercept = line_search_velocity_parameters
+    inner_radius = np.array([1.0e14])
+    outer_radius = np.array([2.0e14])
+    return NumbaRadial1DGeometry(
+        inner_radius,
+        outer_radius,
+        velocity_gradient * inner_radius + velocity_intercept,
+        velocity_gradient * outer_radius + velocity_intercept,
+    )
+
+
+@pytest.fixture
+def line_search_packet(request: pytest.FixtureRequest) -> RPacket:
+    """Return a unit-energy packet for the nonhomologous line-search tests."""
+    params = getattr(request, "param", {})
+    packet = RPacket(
+        r=params.get("r", 1.25e14),
+        mu=params.get("mu", 0.1),
+        nu=1.0e15,
+        energy=1.0,
+        seed=1963,
+        index=0,
+    )
+    packet.current_shell_id = 0
+    return packet
+
+
+@pytest.fixture
 def opacity_state_args(request) -> tuple:
     params = getattr(request, "param", {})
     line_list_nu = np.array(params.get("line_list_nu", [3.999e14, 3.998e14]))
@@ -214,8 +252,6 @@ def opacity_state_args(request) -> tuple:
 def montecarlo_configuration() -> MonteCarloConfiguration:
     config = MonteCarloConfiguration()
     config.LINE_INTERACTION_TYPE = 0
-    config.SURVIVAL_PROBABILITY = 0.0
-    config.VPACKET_TAU_RUSSIAN = 10.0
     return config
 
 

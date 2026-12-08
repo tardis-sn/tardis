@@ -114,14 +114,14 @@ The following BibTeX entries are needed for the references:
           adsnote = {Provided by the SAO/NASA Astrophysics Data System}
     }
 
-.. |CITATION| replace:: kerzendorf_2026_23631067
+.. |CITATION| replace:: kerzendorf_2026_24882620
 
-.. |DOI_BADGE| image:: https://img.shields.io/badge/DOI-10.5281/zenodo.3631067-blue
-                 :target: https://doi.org/10.5281/zenodo.3631067
+.. |DOI_BADGE| image:: https://img.shields.io/badge/DOI-10.5281/zenodo.4882620-blue
+                 :target: https://doi.org/10.5281/zenodo.4882620
 
 .. code-block:: bibtex
 
-    @software{kerzendorf_2026_23631067,
+    @software{kerzendorf_2026_24882620,
       author       = {Kerzendorf, Wolfgang and
                       Sim, Stuart and
                       Vogl, Christian and
@@ -153,78 +153,78 @@ The following BibTeX entries are needed for the references:
                       Fullard, Andrew and
                       Barbosa, Talytha and
                       Yu, Jenny and
-                      O'Brien, Jack and
                       Sondhi, Dhruv and
+                      O'Brien, Jack and
                       Shields, Josh and
                       Patel, Maryam and
                       Varanasi, Kaushik and
                       Rathi, Shikha and
-                      Chitchyan, Sona and
                       Gillanders, James and
-                      Marie Lynn, Haille and
+                      Chitchyan, Sona and
                       McClellan, Connor and
                       Gupta, Sumit and
                       Savel, Arjun and
                       Singh, Shreyas and
-                      Shah, Swayam and
+                      Marie Lynn, Haille and
                       Eweis, Youssef and
                       Reinecke, Martin and
+                      Shah, Swayam and
                       Holas, Alexander and
-                      Visser, Erin and
                       Bylund, Tomas and
-                      Bentil, Laud and
+                      Visser, Erin and
                       Black, William and
+                      Bentil, Laud and
+                      Lu, Jing and
                       Kumar, Asish and
+                      Groneck, Ryan and
                       Dutta, Anirban and
                       Saraf, Shreyans and
-                      Groneck, Ryan and
-                      Lu, Jing and
                       Eguren, Jordi and
-                      Bartnik, Matthew and
                       Kumar, Ansh and
+                      Bartnik, Matthew and
                       Srivastava, Sarthak and
-                      Varma Buddaraju, Rohith and
                       Magee, Mark and
+                      Varma Buddaraju, Rohith and
                       Alam, Arib and
-                      Daksh, Ayushi and
-                      Kambham, Satwik and
                       Livneh, Ran and
-                      Powers, Cecelia and
+                      Kambham, Satwik and
+                      Daksh, Ayushi and
                       Roldan, Israel and
-                      Bhakar, Jayant and
-                      Dadu, Aaryan and
                       Rao, Rishmita and
-                      Rajagopalan, Srinath and
+                      Powers, Cecelia and
                       Mishra, Sashank and
+                      Dadu, Aaryan and
+                      Bhakar, Jayant and
+                      Rajagopalan, Srinath and
                       Nitish, P and
-                      Reichenbach, John and
                       Actions, GitHub and
+                      Reichenbach, John and
                       Jain, Rinkle and
-                      Gupta, Harshul and
                       Singh, Sourav and
-                      Brar, Antreev and
                       Chaumal, Aarya and
-                      Matsumura, Yuki and
+                      Brar, Antreev and
+                      Gupta, Harshul and
                       Gangbhoj, Riddhi and
-                      Sofiatti, Caroline and
-                      Kunisetty, Saanvi and
-                      Patidar, Abhishek and
-                      Kowalski, Nathan and
-                      Talegaonkar, Chinmay and
                       Selsing, Jonatan and
                       Gupta, Angel and
+                      Sofiatti, Caroline and
+                      Kowalski, Nathan and
+                      Talegaonkar, Chinmay and
                       Perkins, Haille and
+                      Matsumura, Yuki and
+                      Patidar, Abhishek and
+                      Kunisetty, Saanvi and
                       Aggarwal, Yash and
                       L. Lim, P. and
                       Patra, Nilesh and
-                      Buchner, Johannes and
                       Volodin, Dmitry and
-                      Vieira, Nicholas and
-                      Diddige, Harshitha and
                       Bhandari, Jhalak and
+                      Vieira, Nicholas and
+                      Karthik Koundinya, G and
+                      Diddige, Harshitha and
                       Sarafina, Nance and
+                      Buchner, Johannes and
                       Yap, Kevin and
-                      Nagadevi, Kona and
                       Martinez, Laureano and
                       Truong, Le and
                       Zingale, Michael and
@@ -232,14 +232,15 @@ The following BibTeX entries are needed for the references:
                       Zaheer, Musabbiha and
                       Lemoine, Thom and
                       Wahi, Ujjwal and
-                      Watson, Clyde and
-                      Gupta, Suyash and
                       Jaiswal, Abhayraj and
-                      Kumar, Aman and
-                      Nayak U, Ashwin and
-                      Kumar, Atul and
-                      Dasgupta, Debajyoti and
+                      Gupta, Suyash and
                       PATIDAR, ABHISHEK and
+                      Kumar, Atul and
+                      Nayak U, Ashwin and
+                      Kumar, Aman and
+                      Watson, Clyde and
+                      Dasgupta, Debajyoti and
+                      Nagadevi, Kona and
                       Chen, Nutan and
                       Singh Rathore, Parikshit and
                       Patel, Pratik and
@@ -248,13 +249,13 @@ The following BibTeX entries are needed for the references:
                       Sharma, Sampark and
                       Venkat, Shashank and
                       Prasad, Shilpi},
-      title        = {tardis-sn/tardis: TARDIS v2026.10.25},
-      month        = oct,
+      title        = {tardis-sn/tardis: TARDIS v2026.12.06},
+      month        = dec,
       year         = 2026,
       publisher    = {Zenodo},
-      version      = {release-2026.10.25},
-      doi          = {10.5281/zenodo.23631067},
-      url          = {https://doi.org/10.5281/zenodo.23631067},
+      version      = {release-2026.12.06},
+      doi          = {10.5281/zenodo.24882620},
+      url          = {https://doi.org/10.5281/zenodo.24882620},
     }
 
 

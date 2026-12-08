@@ -100,6 +100,12 @@ class StimulatedEmissionFactor(ProcessingPlasmaProperty):
         stimulated_emission_factor[
             meta_stable_upper & (stimulated_emission_factor < 0)
         ] = 0.0
+
+        if np.any(stimulated_emission_factor < 0):
+            logger.warning(
+                "Negative stimulated emission factors! Will result in unphysical optical depths"
+            )
+
         if self.nlte_species:
             nlte_lines_mask = (
                 lines.reset_index()
