@@ -38,7 +38,7 @@ Thermal-balance solve
 ---------------------
 
 The thermal solve jointly adjusts the electron density and temperature of every shell
-until the electron-density change ``(n_e,solved - n_e,trial) / n_e,trial`` is 
+until the electron-density change ``(n_e,solved - n_e,trial) / n_e,trial`` is
 within ``2e-8`` and the fractional heating ``(H - C) / C`` is
 within ``2e-7`` in each shell. It returns the starting candidate if every
 shell already meets these limits. Otherwise it stops once every shell does,
@@ -62,7 +62,7 @@ equations, and its populations must be valid; otherwise the workflow raises an
 error. The level equations, re-evaluated at the charge-solved electron
 density, must close to ``2e-8`` of each equation's total rate, the electron
 limit below: that density differs from the trial density by up to this limit,
-and the electron-dependent rates shift by at most the same fraction. A shell 
+and the electron-dependent rates shift by at most the same fraction. A shell
 whose electron-density change exceeds ``2e-8`` or whose
 fractional heating exceeds ``2e-7`` is reported by a warning that lists each
 such shell with the ratio of its residuals to these limits, and the run

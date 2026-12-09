@@ -118,11 +118,11 @@ Whitespace
 ----------
 
 Whitespace should be used to separate blocks of conceptually-linked variables
-and to separate statement blocks (such as loops or if) from variable definitions 
+and to separate statement blocks (such as loops or if) from variable definitions
 or calculations to improve readability.
 
 .. code-block:: python
-    
+
     levels = plasma.levels
     lines = plasma.lines
 

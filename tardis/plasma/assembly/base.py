@@ -13,7 +13,7 @@ from tardis.plasma.properties import (
     RadiationFieldCorrection,
     StimulatedEmissionFactor,
 )
-from tardis.plasma.properties.ion_population import (
+from tardis.plasma.properties.ion_number_density import (
     ELECTRON_NUMBER_DENSITY_CONVERGENCE_THRESHOLD,
 )
 from tardis.util.base import species_string_to_tuple
