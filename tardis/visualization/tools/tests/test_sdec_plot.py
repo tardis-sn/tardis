@@ -80,7 +80,7 @@ class TestSDECPlotter:
         for value in values
     ]
 
-    @pytest.fixture(scope="class")
+    @pytest.fixture
     def plotter(self, simulation_simple_tracked):
         """
         Create a SDECPlotter object.
@@ -142,7 +142,8 @@ class TestSDECPlotter:
             )
 
     @pytest.fixture(scope="class", params=combinations)
-    def plotter_calculate_plotting_data(self, request, plotter):
+    def plotter_calculate_plotting_data(self, request, simulation_simple_tracked):
+        plotter = SDECPlotter.from_simulation(simulation_simple_tracked)
         (
             distance,
             packet_wvl_range,
@@ -204,7 +205,7 @@ class TestSDECPlotter:
 
     @pytest.fixture(scope="class", params=list(enumerate(combinations)))
     def plotter_generate_plot_mpl(
-        self, request, observed_spectrum, plotter, simulation_simple_tracked
+        self, request, observed_spectrum, simulation_simple_tracked
     ):
         param_idx, param = request.param
 
@@ -220,7 +221,7 @@ class TestSDECPlotter:
         if distance is None:
             observed_spectrum = None
 
-        # plotter = SDECPlotter.from_simulation(simulation_simple_tracked)
+        plotter = SDECPlotter.from_simulation(simulation_simple_tracked)
 
         fig = plotter.generate_plot_mpl(
             packets_mode=packets_mode,
@@ -324,7 +325,10 @@ class TestSDECPlotter:
         expected.close()
 
     @pytest.fixture(scope="class", params=list(enumerate(combinations)))
-    def plotter_generate_plot_ply(self, request, observed_spectrum, plotter):
+    def plotter_generate_plot_ply(
+        self, request, observed_spectrum, simulation_simple_tracked
+    ):
+        plotter = SDECPlotter.from_simulation(simulation_simple_tracked)
         param_idx, param = request.param
 
         (
@@ -463,7 +467,7 @@ class TestSDECPlotter:
         assert isinstance(plotter._species_name, list)
         assert all(isinstance(label, str) for label in plotter._species_name)
 
-    @pytest.fixture(scope="class")
+    @pytest.fixture
     def plotter_from_workflow(self, workflow_simple_tracked):
         return SDECPlotter.from_workflow(workflow_simple_tracked)
 
@@ -521,8 +525,11 @@ class TestSDECPlotter:
 
     @pytest.fixture(scope="class", params=list(enumerate(combinations)))
     def plotter_calculate_plotting_data_from_workflow(
-        self, request, plotter_from_workflow
+        self, request, workflow_simple_tracked
     ):
+        plotter_from_workflow = SDECPlotter.from_workflow(
+            workflow_simple_tracked
+        )
         param_idx, param = request.param
         (
             distance,
@@ -585,8 +592,11 @@ class TestSDECPlotter:
 
     @pytest.fixture(scope="class", params=list(enumerate(combinations)))
     def plotter_generate_plot_mpl_from_workflow(
-        self, request, observed_spectrum, plotter_from_workflow
+        self, request, observed_spectrum, workflow_simple_tracked
     ):
+        plotter_from_workflow = SDECPlotter.from_workflow(
+            workflow_simple_tracked
+        )
         param_idx, param = request.param
         (
             distance,
