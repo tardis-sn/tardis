@@ -17,8 +17,8 @@ Submodules
 
    tardis.plasma.equilibrium.evaluator
    tardis.plasma.equilibrium.inputs
-   tardis.plasma.equilibrium.ion_populations
-   tardis.plasma.equilibrium.level_populations
+   tardis.plasma.equilibrium.ion_number_densities
+   tardis.plasma.equilibrium.level_number_densities
    tardis.plasma.equilibrium.matrix_assembly
    tardis.plasma.equilibrium.rate_matrix
    tardis.plasma.equilibrium.thermal_balance

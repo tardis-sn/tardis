@@ -58,4 +58,3 @@ propagate from the solver. Channels are never removed by a numerical probability
 threshold. The sampler allows a CDF endpoint
 deficit of at most 1e-10 due to floating-point summation; larger deficits or
 activations without outgoing probability raise an error.
-

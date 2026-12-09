@@ -323,8 +323,8 @@ How-To Guide: Run Full Tests (Moria)
 
 Some tests run full simulations that take too long for every pull request, for
 example comparisons with reference codes at production packet counts. Others require
-GPU access to function. These tests carry the ``full_tests`` marker and are 
-skipped unless ``pytest`` is called with the ``--full-tests`` flag. Most of them 
+GPU access to function. These tests carry the ``full_tests`` marker and are
+skipped unless ``pytest`` is called with the ``--full-tests`` flag. Most of them
 also need regression data:
 
 .. code-block:: shell
