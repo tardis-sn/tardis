@@ -1,7 +1,0 @@
-tardis.transport.montecarlo.kernels.configuration\_enums module
-===============================================================
-
-.. automodule:: tardis.transport.montecarlo.kernels.configuration_enums
-   :members:
-   :show-inheritance:
-   :undoc-members:
