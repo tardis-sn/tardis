@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../../_static/tardis_logo.ico"/>
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=73a09fec"></script>
+      <script src="../../../../_static/documentation_options.js?v=e0e5579a"></script>
       <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -4743,7 +4743,7 @@ def cuda_formal_integral(
     interpolated_frequencies_size : int64
         size of interpolated_frequencies array
     att_S_ul : array(float64, 1d, C)
-        attenuated source function
+        Attenuated comoving line source term.
     Jred_lu : array(float64, 1d, C)
         J estimator from red end of the line from lower to upper level
     Jblue_lu : array(float64, 1d, C)
@@ -4854,12 +4854,11 @@ def cuda_formal_integral(
             line_list_frequencies, frequency_end, len(line_list_frequencies)
         )
         for _ in range(max(frequency_end_idx - pline, 0)):
+            doppler_factor = line_list_frequencies[pline] / frequency
             # calculate e-scattering optical depth to next resonance point
-            intersection_point_end = (
-                time_explosion
-                / C_INV
-                * (1.0 - line_list_frequencies[pline] / frequency)
-            )  # check
+            intersection_point_end = time_explosion / C_INV * (
+                1.0 - doppler_factor
+            )
 
             if first == 1:
                 escat_contrib += (
@@ -4885,7 +4884,10 @@ def cuda_formal_integral(
             intensities_nu_thread[impact_parameter_idx] += escat_contrib
             # // Lucy 1999, Eq 26
             intensities_nu_thread[impact_parameter_idx] *= exp_tau[pexp_tau]
-            intensities_nu_thread[impact_parameter_idx] += att_S_ul[patt_S_ul]
+            # Convert the comoving line source from ct / nu_line to ct / nu_lab.
+            intensities_nu_thread[impact_parameter_idx] += (
+                doppler_factor * att_S_ul[patt_S_ul]
+            )
 
             # // reset e-scattering opacity
             escat_contrib = 0
@@ -5097,7 +5099,7 @@ class CudaFormalIntegrator:
 
   <div role="contentinfo">
     <p>&#169; Copyright 2013-2026, TARDIS Collaboration.
-      <span class="lastupdated">Last updated on 08 Dec 2026.
+      <span class="lastupdated">Last updated on 09 Dec 2026.
       </span></p>
   </div>
 
