@@ -118,6 +118,54 @@ def test_rate_matrix_solver(
     pdt.assert_frame_equal(actual, expected, atol=0, rtol=1e-15)
 
 
+def test_assemble_ion_rate_matrices_falls_back_on_all_nan_species() -> None:
+    """All-NaN rate rows should not block the LTE ionization fallback."""
+    from tardis.plasma.equilibrium.rate_matrix import assemble_ion_rate_matrices
+
+    rate_index = pd.MultiIndex.from_tuples(
+        [(1, 0, 0, 1), (1, 1, 1, 0), (2, 0, 0, 1)],
+        names=[
+            "atomic_number",
+            "ion_number",
+            "ion_number_source",
+            "ion_number_destination",
+        ],
+    )
+    h_and_nan_he = pd.DataFrame(
+        [[2.0], [1.0], [np.nan]],
+        index=rate_index,
+        columns=[0],
+    )
+    zero_rates = pd.DataFrame(
+        [[0.0], [0.0], [np.nan]],
+        index=rate_index,
+        columns=[0],
+    )
+    lte_factor = pd.DataFrame(
+        [1.1e3, 6e-21],
+        index=pd.MultiIndex.from_tuples(
+            [(2, 0), (2, 1)],
+            names=["atomic_number", "ion_number"],
+        ),
+        columns=[0],
+    )
+
+    matrices, ion_index = assemble_ion_rate_matrices(
+        h_and_nan_he,
+        zero_rates,
+        zero_rates,
+        zero_rates,
+        lte_ionization_factor=lte_factor,
+        electron_density=np.array([1e6]),
+    )
+
+    assert 2 in matrices.index
+    he_matrix = matrices.loc[2, 0]
+    pop = np.linalg.solve(he_matrix, np.array([1.0, 0.0, 0.0]))
+    assert np.all(np.isfinite(pop))
+    assert (2, 2) in ion_index
+
+
 def test_ion_rate_matrix_preserves_electron_density_rate_powers(
     mock_photoionization_cross_sections: pd.DataFrame,
     mock_boltzmann_factor: pd.DataFrame,
@@ -314,3 +362,51 @@ def test_ion_rate_matrix_solver(
     expected = regression_data.sync_dataframe(actual)
 
     pdt.assert_frame_equal(actual, expected, atol=0, rtol=1e-15)
+
+
+def test_assemble_ion_rate_matrices_falls_back_on_all_nan_species() -> None:
+    """All-NaN rate rows should not block the LTE ionization fallback."""
+    from tardis.plasma.equilibrium.rate_matrix import assemble_ion_rate_matrices
+
+    rate_index = pd.MultiIndex.from_tuples(
+        [(1, 0, 0, 1), (1, 1, 1, 0), (2, 0, 0, 1)],
+        names=[
+            "atomic_number",
+            "ion_number",
+            "ion_number_source",
+            "ion_number_destination",
+        ],
+    )
+    h_and_nan_he = pd.DataFrame(
+        [[2.0], [1.0], [np.nan]],
+        index=rate_index,
+        columns=[0],
+    )
+    zero_rates = pd.DataFrame(
+        [[0.0], [0.0], [np.nan]],
+        index=rate_index,
+        columns=[0],
+    )
+    lte_factor = pd.DataFrame(
+        [1.1e3, 6e-21],
+        index=pd.MultiIndex.from_tuples(
+            [(2, 0), (2, 1)],
+            names=["atomic_number", "ion_number"],
+        ),
+        columns=[0],
+    )
+
+    matrices, ion_index = assemble_ion_rate_matrices(
+        h_and_nan_he,
+        zero_rates,
+        zero_rates,
+        zero_rates,
+        lte_ionization_factor=lte_factor,
+        electron_density=np.array([1e6]),
+    )
+
+    assert 2 in matrices.index
+    he_matrix = matrices.loc[2, 0]
+    pop = np.linalg.solve(he_matrix, np.array([1.0, 0.0, 0.0]))
+    assert np.all(np.isfinite(pop))
+    assert (2, 2) in ion_index

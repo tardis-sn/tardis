@@ -304,6 +304,10 @@ def assemble_ion_rate_matrices(
                 for aggregated in aggregated_rates
             ]
         )
+        # Elements with no finite non-zero continuum rates fall back to LTE factors below.
+        rate_values = rates.to_numpy()
+        if not np.any(np.isfinite(rate_values) & (rate_values != 0.0)):
+            continue
         rate_matrices[atomic_number] = normalize_rate_matrices(
             construct_rate_matrices(
                 rates,
