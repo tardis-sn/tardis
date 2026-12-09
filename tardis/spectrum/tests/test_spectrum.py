@@ -186,3 +186,16 @@ def test_creat_from_J(spectrum):
     )
 
     compare_spectra(actual, spectrum)
+
+
+def test_to_ascii_modes(tmp_path, spectrum):
+    lum_path = tmp_path / "lum.txt"
+    spectrum.to_ascii(lum_path, mode="luminosity_density")
+    lum_data = np.loadtxt(lum_path)
+    assert lum_data.shape == (len(spectrum.wavelength), 2)
+
+    spectrum.distance = 1 * u.Mpc
+    flux_path = tmp_path / "flux.txt"
+    spectrum.to_ascii(flux_path, mode="flux")
+    flux_data = np.loadtxt(flux_path)
+    assert flux_data.shape == (len(spectrum.wavelength), 2)
