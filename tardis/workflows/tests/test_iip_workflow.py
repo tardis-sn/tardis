@@ -1139,3 +1139,25 @@ def test_iip_complex_model_plasma_and_transport_match_ctardis(
         atol=0.0,
         err_msg="second-pass dilution factor",
     )
+
+
+def test_type_iip_workflow_preserves_shells_with_nonzero_inner_boundary_idx(
+    tardis_regression_path: Path,
+) -> None:
+    """Inner boundaries past shell 0 must not double-slice radiation_field_state."""
+    config = Configuration.from_yaml(
+        "tardis/workflows/tests/data/iip_population_cutoff.yml"
+    )
+    config.atom_data = (
+        tardis_regression_path
+        / "atom_data"
+        / "christians_atomdata_converted_04Dec25.h5"
+    )
+    config.model.structure.v_inner_boundary = 3501 * u.km / u.s
+    config.model.structure.v_outer_boundary = 8600 * u.km / u.s
+
+    workflow = TypeIIPWorkflow(config)
+    n_active = workflow.simulation_state.geometry.no_of_shells_active
+    assert workflow.simulation_state.geometry.v_inner_boundary_idx == 1
+    assert len(workflow.simulation_state.t_radiative) == n_active
+    assert len(workflow.simulation_state.dilution_factor) == n_active

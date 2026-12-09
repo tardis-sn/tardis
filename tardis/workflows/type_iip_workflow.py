@@ -154,12 +154,8 @@ class TypeIIPWorkflow:
             self.simulation_state.dilution_factor,
         )
 
-        radiation_field = DilutePlanckianRadiationField(
-            temperature=t_radiative,
-            dilution_factor=dilution_factor,
-        )
-
-        self.simulation_state.radiation_field_state = radiation_field
+        self.simulation_state.t_radiative = t_radiative
+        self.simulation_state.dilution_factor = dilution_factor
 
         factory = PlasmaSolverFactory(self.atom_data, configuration)
         factory.helium_treatment = "none"
@@ -646,7 +642,6 @@ class TypeIIPWorkflow:
             self.simulation_state.t_radiative,
             self.simulation_state.dilution_factor,
         )
-        self.simulation_state.radiation_field_state = radiation_field
         self._continuum_estimators = continuum_estimators
         self.plasma_solver.update(
             dilute_planckian_radiation_field=radiation_field,
