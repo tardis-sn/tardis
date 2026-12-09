@@ -320,7 +320,7 @@ def cuda_formal_integral(
     interpolated_frequencies_size : int64
         size of interpolated_frequencies array
     att_S_ul : array(float64, 1d, C)
-        attenuated source function
+        Attenuated comoving line source term.
     Jred_lu : array(float64, 1d, C)
         J estimator from red end of the line from lower to upper level
     Jblue_lu : array(float64, 1d, C)
@@ -431,12 +431,11 @@ def cuda_formal_integral(
             line_list_frequencies, frequency_end, len(line_list_frequencies)
         )
         for _ in range(max(frequency_end_idx - pline, 0)):
+            doppler_factor = line_list_frequencies[pline] / frequency
             # calculate e-scattering optical depth to next resonance point
-            intersection_point_end = (
-                time_explosion
-                / C_INV
-                * (1.0 - line_list_frequencies[pline] / frequency)
-            )  # check
+            intersection_point_end = time_explosion / C_INV * (
+                1.0 - doppler_factor
+            )
 
             if first == 1:
                 escat_contrib += (
@@ -462,7 +461,10 @@ def cuda_formal_integral(
             intensities_nu_thread[impact_parameter_idx] += escat_contrib
             # // Lucy 1999, Eq 26
             intensities_nu_thread[impact_parameter_idx] *= exp_tau[pexp_tau]
-            intensities_nu_thread[impact_parameter_idx] += att_S_ul[patt_S_ul]
+            # Convert the comoving line source from ct / nu_line to ct / nu_lab.
+            intensities_nu_thread[impact_parameter_idx] += (
+                doppler_factor * att_S_ul[patt_S_ul]
+            )
 
             # // reset e-scattering opacity
             escat_contrib = 0
