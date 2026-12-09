@@ -78,39 +78,39 @@ def zero_continuum_transport_batches() -> NDArray[np.float64]:
     source_energy = 1.0
     temperature = 1.0e4
     opacity = OpacityStateNumba(
-        np.full(2, 3.0e-15 / SIGMA_THOMSON),
-        np.full(2, temperature),
+        electron_density=np.full(2, 3.0e-15 / SIGMA_THOMSON),
+        t_electrons=np.full(2, temperature),
         # Reachable absorption line, lower radiative deactivation/sentinel line.
-        np.array([3.98e14, 2.0e14]),
-        np.array([[2.0, 2.0], [0.0, 0.0]]),
-        np.ones((1, 2)),
-        np.zeros(2, dtype=np.int64),
-        np.array([0, 1], dtype=np.int64),
-        np.array([MacroAtomTransitionType.BB_EMISSION], dtype=np.int64),
-        np.zeros(1, dtype=np.int64),
-        np.ones(1, dtype=np.int64),
+        line_list_nu=np.array([3.98e14, 2.0e14]),
+        tau_sobolev=np.array([[2.0, 2.0], [0.0, 0.0]]),
+        transition_probabilities=np.ones((1, 2)),
+        line2macro_level_upper=np.zeros(2, dtype=np.int64),
+        macro_block_edge_index=np.array([0, 1], dtype=np.int64),
+        transition_type=np.array([MacroAtomTransitionType.BB_EMISSION], dtype=np.int64),
+        destination_level_id=np.zeros(1, dtype=np.int64),
+        transition_line_id=np.ones(1, dtype=np.int64),
     )
     # No active BF continua: an active zero-filled interpolation grid would
     # divide by zero. Positive electron opacity keeps chi_e/chi_total valid.
     continuum = ContinuumOpacityStateNumba(
-        np.empty(0),
-        np.empty((0, 2)),
-        np.empty(0),
-        np.empty(0),
-        np.array([0], dtype=np.int64),
-        np.empty((0, 2)),
-        np.empty(0),
-        np.empty(0),
-        np.zeros(2),
-        np.empty((0, 2)),
-        np.empty(0, dtype=np.int64),
-        0,
+        bf_threshold_list_nu=np.empty(0),
+        p_fb_deactivation=np.empty((0, 2)),
+        photo_ion_nu_threshold_mins=np.empty(0),
+        photo_ion_nu_threshold_maxs=np.empty(0),
+        photo_ion_block_references=np.array([0], dtype=np.int64),
+        chi_bf=np.empty((0, 2)),
+        x_sect=np.empty(0),
+        phot_nus=np.empty(0),
+        ff_opacity_factor=np.zeros(2),
+        emissivities=np.empty((0, 2)),
+        photo_ion_activation_idx=np.empty(0, dtype=np.int64),
+        k_packet_idx=0,
         # IIP's absorbing-chain jump is exactly to the same radiative state;
         # classic samples the sole BB channel directly. Draw counts differ.
-        np.ones((2, 1, 1)),
+        absorbing_markov_probabilities=np.ones((2, 1, 1)),
         # One macro level, so global and reduced level indices coincide.
-        np.arange(1, dtype=np.int64),
-        np.arange(1, dtype=np.int64),
+        macro_level_to_reduced_idx=np.arange(1, dtype=np.int64),
+        reduced_to_macro_level_idx=np.arange(1, dtype=np.int64),
     )
     configuration = MonteCarloConfiguration()
     configuration.ENABLE_FULL_RELATIVITY = True
