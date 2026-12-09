@@ -41,7 +41,7 @@ where :math:`i` is the current level, :math:`\epsilon` is the energy of the leve
  rates.
 
 
-We ignore the probability to emit a k-packet as TARDIS only works with photon packets.
+For bound-bound macro-atom transitions without collisional/continuum processes, we ignore the probability to emit a k-packet. When continuum processes are enabled, bound-free absorption splits into an ionization (i-packet) channel with probability :math:`p_i = \nu_\textrm{th} / \nu` and a thermal (k-packet) channel with probability :math:`p_k = 1 - \nu_\textrm{th} / \nu` (see Eq. 6 of Vogl et al. 2019 and Sect. 4.3.1 of :cite:`Lucy2003`; note that Sect. 2.1.2 of Vogl et al. 2019 states :math:`p_k = \nu_\textrm{th} / \nu_0` inverted, whereas ``determine_bf_macro_activation_idx`` implements the correct split).
 Next we calculate the radiative
 rates using equation 10 in :cite:`Lucy2003`.
 
