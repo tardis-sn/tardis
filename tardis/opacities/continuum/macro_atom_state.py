@@ -136,16 +136,11 @@ class ContinuumMacroAtomState:
             np.asarray(t_electrons) * u.K,
             electron_densities.to_numpy() / u.cm**3,
         )
-        continuum_species = photo_ion_index.droplevel("level_number").unique()
-        line_species = lines.index.droplevel(
-            ["level_number_lower", "level_number_upper"]
-        )
-        continuum_lines = lines.loc[line_species.isin(continuum_species)]
         collisional_rates = ThermalCollisionalRateSolver(
             atomic_data.levels,
-            continuum_lines,
+            lines,
             atomic_data.collision_data_temperatures,
-            atomic_data.yg_data.loc[continuum_lines.index],
+            atomic_data.yg_data,
             collision_strengths_type="cmfgen",
         ).solve(electron_distribution.temperature)
         collisional_rates.columns = columns
