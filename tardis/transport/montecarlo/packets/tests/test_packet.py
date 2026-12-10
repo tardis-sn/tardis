@@ -1,3 +1,5 @@
+from typing import NamedTuple
+
 import numpy as np
 import pytest
 from astropy import units as u
@@ -418,6 +420,40 @@ def test_calculate_tau_electron(electron_density, distance):
     expected = electron_density * SIGMA_THOMSON * distance
 
     assert_almost_equal(actual, expected)
+
+
+# Minimal stand-in for the numba opacity state: chi_electron_calculator only
+# reads the electron density of the current shell.
+class OpacityStateStub(NamedTuple):
+    electron_density: np.ndarray
+
+
+@pytest.mark.parametrize("disable_electron_scattering", [False, True])
+def test_chi_electron_calculator_honours_disable_flag(
+    disable_electron_scattering,
+):
+    electron_density = np.array([1e10, 2e10])
+    opacity_state = OpacityStateStub(electron_density)
+
+    actual = opacities.chi_electron_calculator(
+        opacity_state, 1e15, 0, disable_electron_scattering
+    )
+    expected = (
+        0.0
+        if disable_electron_scattering
+        else electron_density[0] * SIGMA_THOMSON
+    )
+
+    assert_almost_equal(actual, expected)
+
+
+def test_chi_electron_calculator_defaults_to_scattering_on():
+    electron_density = np.array([1e10, 2e10])
+    opacity_state = OpacityStateStub(electron_density)
+
+    actual = opacities.chi_electron_calculator(opacity_state, 1e15, 1)
+
+    assert_almost_equal(actual, electron_density[1] * SIGMA_THOMSON)
 
 
 def test_get_random_mu(set_seed_fixture):

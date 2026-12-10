@@ -47,7 +47,9 @@ def kappa_calculation(energy):
 
 
 @njit(**njit_dict_no_parallel)
-def chi_electron_calculator(opacity_state, nu, shell):
+def chi_electron_calculator(
+    opacity_state, nu, shell, disable_electron_scattering=False
+):
     """
     Calculate chi for Thomson scattering
 
@@ -58,12 +60,17 @@ def chi_electron_calculator(opacity_state, nu, shell):
         Comoving frequency of the r-packet.
     shell : int
         Shell of current r_packet
+    disable_electron_scattering : bool
+        If True, electron scattering is switched off and the returned
+        opacity is zero.
 
     Returns
     -------
     numpy.ndarray, dtype int
         Continuum ids for which absorption is possible for frequency `nu`.
     """
+    if disable_electron_scattering:
+        return 0.0
     return opacity_state.electron_density[shell] * SIGMA_THOMSON
 
 

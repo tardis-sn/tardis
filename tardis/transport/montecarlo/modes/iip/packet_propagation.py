@@ -135,7 +135,10 @@ def packet_propagation(
 
         comov_nu = r_packet.nu * doppler_factor
         chi_e = chi_electron_calculator(
-            opacity_state, comov_nu, r_packet.current_shell_id
+            opacity_state,
+            comov_nu,
+            r_packet.current_shell_id,
+            montecarlo_configuration.DISABLE_ELECTRON_SCATTERING,
         )
         # IIP mode: continuum processes always enabled
         (

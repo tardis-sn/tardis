@@ -125,7 +125,10 @@ def packet_propagation(
 
         comov_nu = r_packet.nu * doppler_factor
         opacity_electron = chi_electron_calculator(
-            opacity_state, comov_nu, r_packet.current_shell_id
+            opacity_state,
+            comov_nu,
+            r_packet.current_shell_id,
+            montecarlo_configuration.DISABLE_ELECTRON_SCATTERING,
         )
 
         if montecarlo_configuration.ENABLE_FULL_RELATIVITY:

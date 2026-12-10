@@ -5,8 +5,6 @@ from typing import Self
 
 from numba import cuda, set_num_threads
 
-import tardis.transport.montecarlo.configuration.constants as constants
-from tardis import constants as const
 from tardis.io.configuration.config_reader import Configuration
 from tardis.io.hdf_writer_mixin import HDFWriterMixin
 from tardis.io.logger import montecarlo_tracking as mc_tracker
@@ -258,10 +256,8 @@ class MCTransportSolverNonhomologous(HDFWriterMixin):
                 "Likely bug in formal integral - "
                 "will not give same results."
             )
-            constants.SIGMA_THOMSON = 1e-200
         else:
             logger.debug("Electron scattering switched on")
-            constants.SIGMA_THOMSON = const.sigma_T.to("cm^2").value
 
         running_mode = config.spectrum.integrated.compute.upper()
 
