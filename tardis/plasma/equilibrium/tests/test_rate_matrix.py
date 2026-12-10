@@ -34,13 +34,13 @@ def test_bound_bound_rate_matrix_has_conservation_rows_and_physical_rates(
         *rate_solvers, new_chianti_atomic_dataset_si.levels
     )
     rad_field = DilutePlanckianRadiationField(
-        collisional_simulation_state.t_radiative,
+        temperature=collisional_simulation_state.t_radiative,
         dilution_factor=np.zeros_like(collisional_simulation_state.t_radiative),
     )
     electron_dist = ThermalElectronEnergyDistribution(
-        0,
-        collisional_simulation_state.t_radiative,
-        1e6 / u.cm**3,
+        energy=0,
+        temperature=collisional_simulation_state.t_radiative,
+        number_density=1e6 / u.cm**3,
     )
 
     matrices = rate_matrix_solver.solve(rad_field, electron_dist)
@@ -71,13 +71,13 @@ def test_bound_bound_rate_matrix_solves_normalized_balance_equations(
         *rate_solvers, new_chianti_atomic_dataset_si.levels
     )
     rad_field = DilutePlanckianRadiationField(
-        collisional_simulation_state.t_radiative,
+        temperature=collisional_simulation_state.t_radiative,
         dilution_factor=np.zeros_like(collisional_simulation_state.t_radiative),
     )
     electron_dist = ThermalElectronEnergyDistribution(
-        0,
-        collisional_simulation_state.t_radiative,
-        1e6 / u.cm**3,
+        energy=0,
+        temperature=collisional_simulation_state.t_radiative,
+        number_density=1e6 / u.cm**3,
     )
     matrices = rate_matrix_solver.solve(rad_field, electron_dist)
 
@@ -104,11 +104,13 @@ def test_rate_matrix_solver(
     )
 
     rad_field = DilutePlanckianRadiationField(
-        collisional_simulation_state.t_radiative,
+        temperature=collisional_simulation_state.t_radiative,
         dilution_factor=np.zeros_like(collisional_simulation_state.t_radiative),
     )
     electron_dist = ThermalElectronEnergyDistribution(
-        0, collisional_simulation_state.t_radiative, 1e6 / u.cm**3
+        energy=0,
+        temperature=collisional_simulation_state.t_radiative,
+        number_density=1e6 / u.cm**3,
     )
 
     actual = rate_matrix_solver.solve(rad_field, electron_dist)
@@ -140,12 +142,13 @@ def test_ion_rate_matrix_preserves_electron_density_rate_powers(
     columns = pd.RangeIndex(len(electron_densities))
     temperatures = np.full(len(columns), 1.0e4) * u.K
     radiation_field = DilutePlanckianRadiationField(
-        temperatures, dilution_factor=np.full(len(columns), 0.5)
+        temperature=temperatures,
+        dilution_factor=np.full(len(columns), 0.5),
     )
     electron_distribution = ThermalElectronEnergyDistribution(
-        0 * u.erg,
-        temperatures,
-        electron_densities * u.cm**-3,
+        energy=0 * u.erg,
+        temperature=temperatures,
+        number_density=electron_densities * u.cm**-3,
     )
     helium_ionization_factor = pd.DataFrame(
         [3.0e9, 5.0e9],
@@ -248,11 +251,13 @@ def test_ion_rate_matrix_solver(
     )
 
     rad_field = DilutePlanckianRadiationField(
-        collisional_simulation_state.t_radiative,
+        temperature=collisional_simulation_state.t_radiative,
         dilution_factor=np.zeros_like(collisional_simulation_state.t_radiative),
     )
     electron_dist = ThermalElectronEnergyDistribution(
-        0, collisional_simulation_state.t_radiative, 1e6 / u.cm**3
+        energy=0,
+        temperature=collisional_simulation_state.t_radiative,
+        number_density=1e6 / u.cm**3,
     )
 
     lte_level_population = pd.DataFrame(
