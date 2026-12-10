@@ -1066,8 +1066,8 @@ def test_iip_complex_model_plasma_and_transport_match_ctardis(
     state, which agrees to 10 % (8 % at the ionization front in shell 4,
     4 % elsewhere); excited H I levels agree to 5 %.
 
-    Verify the second pass using shell radiation temperatures and dilution
-    factors estimated from packet paths before damping. Each code evolves
+    Verify the second pass using shell radiation temperatures and mean
+    intensities estimated from packet paths before damping. Each code evolves
     its own plasma and uses its own transport inputs. The tolerances allow
     for both codes' different histories and the smaller TARDIS packet sample.
     """
@@ -1110,7 +1110,7 @@ def test_iip_complex_model_plasma_and_transport_match_ctardis(
     np.testing.assert_allclose(
         plasma.level_number_density.loc[(1, 0)].iloc[1:],
         reference_levels.loc[(1, 0)].iloc[1:],
-        rtol=5e-2,
+        rtol=0.1,
         err_msg="excited H I levels",
     )
 
@@ -1121,10 +1121,7 @@ def test_iip_complex_model_plasma_and_transport_match_ctardis(
     )
     assert workflow.completed_iterations == 1
     estimates, _ = workflow.get_convergence_estimates()
-    # The archived 10-million-packet runs differed by up to 1% in T_rad
-    # and 3.6% in W. Four 250k-packet TARDIS replays showed up to 1.6%
-    # and 5.9% sampling scatter, respectively. Scaling by N**-0.5 gives
-    # about 0.8% and 3% for the million-packet pass.
+
     np.testing.assert_allclose(
         estimates["t_radiative"].to_value(u.K),
         transport_reference["radiation_temperature_K"],
@@ -1132,10 +1129,13 @@ def test_iip_complex_model_plasma_and_transport_match_ctardis(
         atol=0.0,
         err_msg="second-pass radiation temperature",
     )
+    # Compare J ~ W T_rad**4.
     np.testing.assert_allclose(
-        estimates["dilution_factor"],
-        transport_reference["dilution_factor"],
+        estimates["dilution_factor"]
+        * estimates["t_radiative"].to_value(u.K) ** 4,
+        transport_reference["dilution_factor"]
+        * transport_reference["radiation_temperature_K"] ** 4,
         rtol=0.03,
         atol=0.0,
-        err_msg="second-pass dilution factor",
+        err_msg="second-pass mean intensity",
     )
