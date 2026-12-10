@@ -31,10 +31,13 @@ from tardis.plasma.radiation_field import DilutePlanckianRadiationField
 def hydrogen_population_inputs() -> dict:
     """Return small Hydrogen inputs for ion-population solver tests."""
     radiation_field = DilutePlanckianRadiationField(
-        np.ones(20) * 10000 * u.K, dilution_factor=np.ones(20) * 0.5
+        temperature=np.ones(20) * 10000 * u.K,
+        dilution_factor=np.ones(20) * 0.5,
     )
     thermal_electron_energy_distribution = ThermalElectronEnergyDistribution(
-        0, np.ones(20) * 10000 * u.K, np.ones(20) * 2e9 * u.cm**-3
+        energy=0,
+        temperature=np.ones(20) * 10000 * u.K,
+        number_density=np.ones(20) * 2e9 * u.cm**-3,
     )
     lte_level_population = pd.DataFrame(
         data=np.vstack(
@@ -239,12 +242,16 @@ def test_charge_conserving_hydrogen_is_seed_independent_from_near_neutral_densit
     high_seed_inputs = hydrogen_population_inputs.copy()
     low_seed_inputs["thermal_electron_energy_distribution"] = (
         ThermalElectronEnergyDistribution(
-            0, np.ones(20) * 10000 * u.K, np.ones(20) * 1.0e-5 * u.cm**-3
+            energy=0,
+            temperature=np.ones(20) * 10000 * u.K,
+            number_density=np.ones(20) * 1.0e-5 * u.cm**-3,
         )
     )
     high_seed_inputs["thermal_electron_energy_distribution"] = (
         ThermalElectronEnergyDistribution(
-            0, np.ones(20) * 10000 * u.K, np.ones(20) * 9.0e4 * u.cm**-3
+            energy=0,
+            temperature=np.ones(20) * 10000 * u.K,
+            number_density=np.ones(20) * 9.0e4 * u.cm**-3,
         )
     )
 
@@ -292,9 +299,9 @@ def h_non_h_population_inputs(tardis_regression_path: Path) -> dict:
         columns=columns,
     )
     thermal_electron_energy_distribution = ThermalElectronEnergyDistribution(
-        0,
-        np.ones(len(columns)) * 10000 * u.K,
-        np.array([1.0e4, 2.0e4]) * u.cm**-3,
+        energy=0,
+        temperature=np.ones(len(columns)) * 10000 * u.K,
+        number_density=np.array([1.0e4, 2.0e4]) * u.cm**-3,
     )
     level_to_continuum_saha_factor = lte_level_population / (
         reindex_ion_population_to_level_population(
@@ -304,7 +311,7 @@ def h_non_h_population_inputs(tardis_regression_path: Path) -> dict:
     )
     return {
         "radiation_field": DilutePlanckianRadiationField(
-            np.ones(len(columns)) * 10000 * u.K,
+            temperature=np.ones(len(columns)) * 10000 * u.K,
             dilution_factor=np.ones(len(columns)) * 0.5,
         ),
         "thermal_electron_energy_distribution": thermal_electron_energy_distribution,
