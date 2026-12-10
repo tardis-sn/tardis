@@ -63,13 +63,15 @@ class TestLevelPopulationSolver:
         )
 
         rad_field = DilutePlanckianRadiationField(
-            collisional_simulation_state.t_radiative,
+            temperature=collisional_simulation_state.t_radiative,
             dilution_factor=np.zeros_like(
                 collisional_simulation_state.t_radiative
             ),
         )
         electron_dist = ThermalElectronEnergyDistribution(
-            0, collisional_simulation_state.t_radiative, 1e6 * u.g / u.cm**3
+            energy=0,
+            temperature=collisional_simulation_state.t_radiative,
+            number_density=1e6 * u.g / u.cm**3,
         )
 
         rates_matrices = rate_matrix_solver.solve(rad_field, electron_dist)
@@ -157,9 +159,9 @@ def test_reduced_nlte_residual_recomputes_q_and_beta() -> None:
     )
     j_blues = pd.DataFrame([1.0], index=line_index)
     electron_distribution = ThermalElectronEnergyDistribution(
-        0.0 * u.erg,
-        np.array([1.0e4]) * u.K,
-        np.array([1.0e9]) / u.cm**3,
+        energy=0.0 * u.erg,
+        temperature=np.array([1.0e4]) * u.K,
+        number_density=np.array([1.0e9]) / u.cm**3,
     )
     population = ShellNumberDensity(
         1.0e10, np.array([1.0e10, 0.0]), np.array([0, 1])
@@ -274,9 +276,9 @@ def test_relative_level_residual_does_not_depend_on_rate_unit() -> None:
                 rate_matrix_solver,
                 pd.DataFrame([1.0], index=line_index),
                 ThermalElectronEnergyDistribution(
-                    0.0 * u.erg,
-                    np.array([1.0e4]) * u.K,
-                    np.array([1.0e9]) / u.cm**3,
+                    energy=0.0 * u.erg,
+                    temperature=np.array([1.0e4]) * u.K,
+                    number_density=np.array([1.0e9]) / u.cm**3,
                 ),
                 (1, 0),
                 ShellNumberDensity(
@@ -333,7 +335,7 @@ def test_equilibrium_rate_matrices_converge_to_equilibrium_lte(
     )
 
     radiation_field = DilutePlanckianRadiationField(
-        temperatures,
+        temperature=temperatures,
         dilution_factor=np.ones(len(temperatures)),
     )
     levels, excitation_energy, _, statistical_weights = Levels(None).calculate(
@@ -406,9 +408,9 @@ def test_equilibrium_rate_matrices_converge_to_equilibrium_lte(
         atomic_data.levels,
     )
     electron_distribution = ThermalElectronEnergyDistribution(
-        0 * u.erg,
-        temperatures,
-        electron_densities.to_numpy() / u.cm**3,
+        energy=0 * u.erg,
+        temperature=temperatures,
+        number_density=electron_densities.to_numpy() / u.cm**3,
     )
     level_matrices = level_rate_matrix.solve(
         radiation_field,
