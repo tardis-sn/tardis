@@ -15,40 +15,8 @@ defaults:
 
 jobs:
   zenodo:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          repository: tardis-sn/tardis_zenodo
-          token: ${{ secrets.BOT_TOKEN }}
-
-      - name: Wait for Zenodo webhook
-        run: sleep 180
-
-      - name: Setup environment
-        uses: tardis-sn/tardis-actions/setup-env@main
-        with:
-          os-label: "linux-64"
-          lockfile-path: ./conda-linux-64.lock
-
-      - name: Dump Secret Key
-        run: echo "$KEY_SECRET_JSON" > key_secret.json
-        env:
-          KEY_SECRET_JSON: ${{ secrets.ZENODO_KEY_SECRET_JSON }}
-
-      - name: Run Notebook
-        run: jupyter nbconvert gather_data.ipynb --to html --execute --ExecutePreprocessor.timeout=6000
-
-      - name: Run Notebook (allow errors)
-        run: jupyter nbconvert gather_data.ipynb --to html --execute --ExecutePreprocessor.timeout=6000 --allow-errors
-        if: failure()
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: zenodo_json
-          path: .zenodo.json
-          if-no-files-found: warn
-          include-hidden-files: true
+    uses: tardis-sn/tardis-actions/.github/workflows/zenodo.yml@main
+    secrets: inherit
 
   pip_tests:
     uses: ./.github/workflows/tests.yml
@@ -79,16 +47,16 @@ jobs:
       - name: Get current date
         run: echo "DATE=$(date +'%Y.%m.%d')" >> $GITHUB_ENV
 
-      - uses: peter-evans/create-pull-request@v8
+      - name: Create pull request
+        id: create-pr
+        uses: tardis-sn/tardis-actions/bot-pr@main
         with:
-          token: ${{ secrets.BOT_TOKEN }}
-          committer: TARDIS Bot <tardis.sn.bot@gmail.com>
-          author: TARDIS Bot <tardis.sn.bot@gmail.com>
+          title: Pre-release ${{ env.DATE }}
           branch: pre-release-${{ env.DATE }}
           base: master
-          push-to-fork: tardis-bot/tardis
-          commit-message: Automated changes for pre-release ${{ env.DATE }}
-          title: Pre-release ${{ env.DATE }}
+          bot-token: ${{ secrets.BOT_TOKEN }}
+          infrastructure-token: ${{ secrets.INFRASTRUCTURE_COORDINATOR_TOKEN }}
+          core-token: ${{ secrets.CORE_COORDINATOR_TOKEN }}
           body: |
             *\*beep\* \*bop\**
             Hi, human.
@@ -110,32 +78,6 @@ jobs:
             > ```
             >
             > Once all the checks pass, you can safely merge this pull request manually.
-          labels: automated, build-docs
-          team-reviewers: tardis-infrastructure
-        id: create-pr
-
-      - name: Wait for pull request
-        run: sleep 30
-
-      - name: Approve pull request (I)
-        run: gh pr review ${{ steps.create-pr.outputs.pull-request-number }} --approve
-        env:
-          GITHUB_TOKEN: ${{ secrets.INFRASTRUCTURE_COORDINATOR_TOKEN }}
-        if: steps.create-pr.outputs.pull-request-operation == 'created'
-
-      - name: Approve pull request (II)
-        run: gh pr review ${{ steps.create-pr.outputs.pull-request-number }} --approve
-        env:
-          GITHUB_TOKEN: ${{ secrets.CORE_COORDINATOR_TOKEN }}
-        if: steps.create-pr.outputs.pull-request-operation == 'created'
-
-      - name: Enable automerge
-        uses: peter-evans/enable-pull-request-automerge@v3
-        with:
-          token: ${{ secrets.INFRASTRUCTURE_COORDINATOR_TOKEN }}
-          pull-request-number: ${{ steps.create-pr.outputs.pull-request-number }}
-          merge-method: squash
-        if: steps.create-pr.outputs.pull-request-operation == 'created'
 
   release:
     needs: [pull_request]
