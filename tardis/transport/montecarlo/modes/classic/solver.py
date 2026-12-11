@@ -7,7 +7,6 @@ import tardis.transport.montecarlo.configuration.constants as constants
 from tardis import constants as const
 from tardis.io.configuration.config_reader import Configuration
 from tardis.io.hdf_writer_mixin import HDFWriterMixin
-from tardis.io.logger import montecarlo_tracking as mc_tracker
 from tardis.transport.montecarlo.configuration import montecarlo_globals
 from tardis.transport.montecarlo.configuration.base import (
     MonteCarloConfiguration,
@@ -64,8 +63,6 @@ class MCTransportSolverClassic(HDFWriterMixin):
         packet_source: BasePacketSource,
         enable_rpacket_tracking: bool = False,
         nthreads: int = 1,
-        debug_packets: bool = False,
-        logger_buffer: int = 1,
         use_gpu: bool = False,
         montecarlo_configuration: MonteCarloConfiguration | None = None,
     ) -> None:
@@ -84,10 +81,6 @@ class MCTransportSolverClassic(HDFWriterMixin):
 
         # Set number of threads
         self.nthreads = nthreads
-
-        # set up logger based on config
-        mc_tracker.DEBUG_MODE = debug_packets
-        mc_tracker.BUFFER = logger_buffer
 
     def initialize_transport_state(
         self,
@@ -310,8 +303,6 @@ class MCTransportSolverClassic(HDFWriterMixin):
             line_interaction_type=config.plasma.line_interaction_type,
             spectrum_method=config.spectrum.method,
             packet_source=packet_source,
-            debug_packets=config.montecarlo.debug_packets,
-            logger_buffer=config.montecarlo.logger_buffer,
             enable_rpacket_tracking=config.montecarlo.tracking.track_rpacket,
             nthreads=config.montecarlo.nthreads,
             use_gpu=use_gpu,
