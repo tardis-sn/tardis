@@ -1,7 +1,12 @@
+import threading
+import time
+
 import numpy as np
 import pandas as pd
+import pytest
 import scipy
 
+from tardis.opacities.macro_atom import absorbing_markov_chain
 from tardis.opacities.macro_atom.absorbing_markov_chain import (
     create_absorbing_probs,
 )
@@ -100,3 +105,94 @@ def test_create_absorbing_probs_matches_full_diagonal_solve() -> None:
     pd.testing.assert_frame_equal(
         result.residual_probabilities, expected_deactivating_probs
     )
+
+
+def test_create_absorbing_probs_serializes_superlu_solve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify multi-threaded absorbing solves match serial and serialize LU.solve.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Pytest fixture for wrapping ``splu`` cleanly.
+    """
+    metadata = pd.DataFrame(
+        {
+            "source": [
+                (1, 1, 0),
+                (1, 1, 0),
+                (1, 1, 1),
+                (1, 1, 1),
+                ("k", -99, -99),
+                ("k", -99, -99),
+            ],
+            "destination": [
+                (1, 1, 1),
+                ("k", -99, -99),
+                (1, 1, 0),
+                ("k", -99, -99),
+                (1, 1, 0),
+                ("k", -99, -99),
+            ],
+            "transition_type": [1, -1, 1, -1, 1, -1],
+            "source_level_idx": [0, 0, 1, 1, 2, 2],
+            "destination_level_idx": [1, 2, 0, 2, 0, 2],
+        }
+    )
+    transition_probabilities = pd.DataFrame(
+        np.array(
+            [
+                [0.20, 0.15, 0.10, 0.25],
+                [0.80, 0.85, 0.90, 0.75],
+                [0.35, 0.25, 0.45, 0.30],
+                [0.65, 0.75, 0.55, 0.70],
+                [0.00, 0.00, 0.00, 0.00],
+                [1.00, 1.00, 1.00, 1.00],
+            ]
+        )
+    )
+    serial = create_absorbing_probs(
+        transition_probabilities, metadata, max_workers=1
+    )
+
+    real_splu = scipy.sparse.linalg.splu
+    state_lock = threading.Lock()
+    active_solves = 0
+    max_concurrent_solves = 0
+    solve_calls = 0
+
+    class TrackedLU:
+        """Wrapper around SuperLU that tracks concurrent solve calls."""
+
+        def __init__(self, lu: scipy.sparse.linalg.SuperLU) -> None:
+            self._lu = lu
+
+        def solve(self, rhs: np.ndarray) -> np.ndarray:
+            nonlocal active_solves, max_concurrent_solves, solve_calls
+            with state_lock:
+                active_solves += 1
+                solve_calls += 1
+                max_concurrent_solves = max(
+                    max_concurrent_solves, active_solves
+                )
+            try:
+                time.sleep(0.01)
+                return self._lu.solve(rhs)
+            finally:
+                with state_lock:
+                    active_solves -= 1
+
+    monkeypatch.setattr(
+        absorbing_markov_chain,
+        "splu",
+        lambda *args, **kwargs: TrackedLU(real_splu(*args, **kwargs)),
+    )
+
+    parallel = create_absorbing_probs(
+        transition_probabilities, metadata, max_workers=4
+    )
+
+    assert solve_calls == transition_probabilities.shape[1]
+    assert max_concurrent_solves == 1
+    np.testing.assert_allclose(parallel.matrix, serial.matrix, rtol=1e-14)

@@ -11,6 +11,7 @@ References
     Absorbing Markov chain theory: https://en.wikipedia.org/wiki/Absorbing_Markov_chain
 """
 
+import threading
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import NamedTuple
@@ -230,6 +231,38 @@ def create_absorbing_probs(
     return AbsorbingChainResult(matrices, residual, lookup, selected)
 
 
+_SUPERLU_SOLVE_LOCK = threading.Lock()
+
+
+def _solve_absorbing_system(
+    internal_matrix: sparse.spmatrix,
+    exit_rates: npt.NDArray[np.float64],
+) -> npt.NDArray[np.float64]:
+    """Factor and solve one cell's absorbing linear system.
+
+    Parameters
+    ----------
+    internal_matrix : scipy.sparse.spmatrix
+        Square matrix Q of internal transition coefficients.
+    exit_rates : numpy.ndarray
+        One-dimensional exit coefficients in state order.
+
+    Returns
+    -------
+    numpy.ndarray
+        Activation-by-exit-source matrix B satisfying
+        ``(I - Q) B = diag(exit_rates)``.
+    """
+    system = (
+        sparse.eye(internal_matrix.shape[0], format="csc") - internal_matrix
+    ).tocsc()
+    lu = splu(system, permc_spec="MMD_AT_PLUS_A")
+    # Serialize SuperLU.solve across worker threads because concurrent solves
+    # can corrupt the solution matrix on OpenMP-backed SciPy builds.
+    with _SUPERLU_SOLVE_LOCK:
+        return lu.solve(np.diag(exit_rates))
+
+
 def solve_cell_full(
     internal_matrix: sparse.spmatrix,
 ) -> npt.NDArray[np.float64]:
@@ -249,10 +282,7 @@ def solve_cell_full(
         calculated as one minus each row sum of Q.
     """
     exit_rates = 1 - np.asarray(internal_matrix.sum(axis=1)).ravel()
-    system = (
-        sparse.eye(internal_matrix.shape[0], format="csc") - internal_matrix
-    ).tocsc()
-    return splu(system, permc_spec="MMD_AT_PLUS_A").solve(np.diag(exit_rates))
+    return _solve_absorbing_system(internal_matrix, exit_rates)
 
 
 def solve_cell_partial(
@@ -276,7 +306,4 @@ def solve_cell_partial(
         Activation-by-exit-source matrix B satisfying
         ``(I-Q) B = diag(exit_rates)`` for this cell.
     """
-    system = (
-        sparse.eye(internal_matrix.shape[0], format="csc") - internal_matrix
-    ).tocsc()
-    return splu(system, permc_spec="MMD_AT_PLUS_A").solve(np.diag(exit_rates))
+    return _solve_absorbing_system(internal_matrix, exit_rates)
