@@ -1,5 +1,11 @@
 ## Changelog
 
+### release-2026.12.13 (2026/12/09 16:17)
+- [3767](https://github.com/tardis-sn/tardis/pull/3767) Rename population to number density (3767) (@andrewfullard)
+- [3854](https://github.com/tardis-sn/tardis/pull/3854) Correct formal integral ray line frequency with Doppler shift (3854) (@andrewfullard)
+- [3859](https://github.com/tardis-sn/tardis/pull/3859) Compute cooling probabilities only using spontaneous recombination (3859) (@andrewfullard)
+- [3861](https://github.com/tardis-sn/tardis/pull/3861) Set hydrogen as chi0 species for IIP (3861) (@andrewfullard)
+- [3860](https://github.com/tardis-sn/tardis/pull/3860) Post-release 2026.12.06 (3860) (@tardis-bot)
 ### release-2026.12.06 (2026/12/03 12:19)
 - [3855](https://github.com/tardis-sn/tardis/pull/3855) Adds a warning if stimulated emission factor goes negative (3855) (@andrewfullard)
 - [3853](https://github.com/tardis-sn/tardis/pull/3853) Thermal balance solver: Early stopping, looser limits and rejecting a bad trial (3853) (@andrewfullard)

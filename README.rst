@@ -114,14 +114,14 @@ The following BibTeX entries are needed for the references:
           adsnote = {Provided by the SAO/NASA Astrophysics Data System}
     }
 
-.. |CITATION| replace:: kerzendorf_2026_24882620
+.. |CITATION| replace:: kerzendorf_2026_25140009
 
-.. |DOI_BADGE| image:: https://img.shields.io/badge/DOI-10.5281/zenodo.4882620-blue
-                 :target: https://doi.org/10.5281/zenodo.4882620
+.. |DOI_BADGE| image:: https://img.shields.io/badge/DOI-10.5281/zenodo.5140009-blue
+                 :target: https://doi.org/10.5281/zenodo.5140009
 
 .. code-block:: bibtex
 
-    @software{kerzendorf_2026_24882620,
+    @software{kerzendorf_2026_25140009,
       author       = {Kerzendorf, Wolfgang and
                       Sim, Stuart and
                       Vogl, Christian and
@@ -249,13 +249,13 @@ The following BibTeX entries are needed for the references:
                       Sharma, Sampark and
                       Venkat, Shashank and
                       Prasad, Shilpi},
-      title        = {tardis-sn/tardis: TARDIS v2026.12.06},
+      title        = {tardis-sn/tardis: TARDIS v2026.12.13},
       month        = dec,
       year         = 2026,
       publisher    = {Zenodo},
-      version      = {release-2026.12.06},
-      doi          = {10.5281/zenodo.24882620},
-      url          = {https://doi.org/10.5281/zenodo.24882620},
+      version      = {release-2026.12.13},
+      doi          = {10.5281/zenodo.25140009},
+      url          = {https://doi.org/10.5281/zenodo.25140009},
     }
 
 
