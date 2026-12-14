@@ -326,8 +326,7 @@ def line_emission(
     enable_full_relativity: bool,
 ) -> None:
     """
-    Set the packet frequency from the emitting line and exclude that line from
-    the line search in both directions.
+    Set the packet frequency from the emitting line and exclude that line from the search in both directions.
 
     Parameters
     ----------
