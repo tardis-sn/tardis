@@ -34,6 +34,13 @@ class TransportTimeGrid:
         Writable arrays of interval boundaries and effective times.
     widths : numpy.ndarray
         Durations calculated from the current boundaries.
+
+    Raises
+    ------
+    ValueError
+        If the boundaries do not form at least one positive, finite,
+        strictly increasing interval, or an effective time lies outside
+        its interval.
     """
 
     def __init__(
@@ -45,6 +52,26 @@ class TransportTimeGrid:
         self.effective_times = np.array(
             effective_times, dtype=np.float64, copy=True
         )
+        if self.boundaries.ndim != 1 or self.boundaries.size < 2:
+            raise ValueError("The time grid needs at least two boundaries.")
+        if not np.isfinite(self.boundaries).all() or self.boundaries[0] <= 0:
+            raise ValueError(
+                "Time grid boundaries must be positive and finite."
+            )
+        if np.any(np.diff(self.boundaries) <= 0):
+            raise ValueError(
+                "Time grid boundaries must be strictly increasing."
+            )
+        if self.effective_times.shape != (self.boundaries.size - 1,):
+            raise ValueError(
+                "The time grid needs one effective time per interval."
+            )
+        # Written as a negated inclusion so that NaN effective times fail.
+        if not np.all(
+            (self.boundaries[:-1] <= self.effective_times)
+            & (self.effective_times <= self.boundaries[1:])
+        ):
+            raise ValueError("Effective times must lie within their intervals.")
 
     @classmethod
     def from_spacing(
@@ -74,7 +101,8 @@ class TransportTimeGrid:
         Raises
         ------
         ValueError
-            If the spacing is invalid or NumPy cannot construct the grid.
+            If the spacing is invalid, or the start, end and interval count
+            do not give a valid grid.
         """
         if spacing == "log":
             boundaries = np.geomspace(start, end, interval_count + 1)
