@@ -120,10 +120,16 @@ def test_he_workflow_all_outputs_regression(
     Claim: The time step transport preserves the values and labeled axes.
     Regime: Four ejecta configurations with 30000 packets and 20 time steps.
     Verification: Compare reference values with the existing relative
-    tolerance and check row and column labels separately.
+    tolerance and check row and column labels separately. Float labels
+    (energy bins and times) allow last-bit rounding differences between
+    NumPy builds; other labels are compared exactly.
     """
     output = getattr(he_workflow_result, output_he)
     expected = regression_data.sync_dataframe(output, key=output_he)
     assert_allclose(output.to_numpy(), expected.to_numpy(), rtol=1e-5)
-    assert_index_equal(output.index, expected.index)
-    assert_index_equal(output.columns, expected.columns)
+    assert_index_equal(
+        output.index, expected.index, check_exact=False, rtol=1e-12
+    )
+    assert_index_equal(
+        output.columns, expected.columns, check_exact=False, rtol=1e-12
+    )

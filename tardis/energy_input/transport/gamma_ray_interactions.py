@@ -92,7 +92,7 @@ def get_compton_fraction(energy):
 
 @njit(**njit_dict_no_parallel)
 def get_compton_fraction_artis(
-    energy: float, quantile: float
+    energy: float, random_number: float
 ) -> tuple[float, float]:
     """Sample the Compton scattering angle and fraction using ARTIS.
 
@@ -100,7 +100,7 @@ def get_compton_fraction_artis(
     ----------
     energy : float
         Energy of the gamma-ray in keV.
-    quantile : float
+    random_number : float
         Uniform draw from the packet random state.
 
     Returns
@@ -115,7 +115,7 @@ def get_compton_fraction_artis(
     fraction_max = 1.0 + 2.0 * energy_norm
     fraction_min = 1.0
 
-    normalization = quantile * compton_opacity_partial(
+    normalization = random_number * compton_opacity_partial(
         energy_norm, fraction_max
     )
 
@@ -307,7 +307,7 @@ def scatter_type(
     compton_opacity: float,
     photoabsorption_opacity: float,
     total_opacity: float,
-    z: float,
+    random_number: float,
 ) -> GXPacketStatus:
     """Sample the interaction channel from the process opacities.
 
@@ -317,7 +317,7 @@ def scatter_type(
     photoabsorption_opacity : float
     total_opacity : float
         Combined opacity for all interaction channels.
-    z : float
+    random_number : float
         Uniform draw from the packet random state.
 
     Returns
@@ -326,9 +326,12 @@ def scatter_type(
         Scattering process the photon encounters
 
     """
-    if z <= (compton_opacity / total_opacity):
+    if random_number <= (compton_opacity / total_opacity):
         status = GXPacketStatus.COMPTON_SCATTER
-    elif z <= (compton_opacity + photoabsorption_opacity) / total_opacity:
+    elif (
+        random_number
+        <= (compton_opacity + photoabsorption_opacity) / total_opacity
+    ):
         status = GXPacketStatus.PHOTOABSORPTION
     else:
         status = GXPacketStatus.PAIR_CREATION

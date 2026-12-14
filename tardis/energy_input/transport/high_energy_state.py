@@ -1,7 +1,5 @@
 """Packet transport inputs and outputs for the high-energy mode."""
 
-from typing import NamedTuple
-
 import numpy as np
 from numpy.typing import NDArray
 
@@ -22,59 +20,6 @@ from tardis.transport.montecarlo.packets.trackers.high_energy import (
 from tardis.transport.time_grid import TransportTimeGrid
 
 type FloatArray = NDArray[np.float64]
-
-
-class HEPacketUpdates(NamedTuple):
-    """Packet collection written by transport, stored in active packet order."""
-
-    location: FloatArray
-    direction: FloatArray
-    energy_rf: FloatArray
-    energy_cmf: FloatArray
-    nu_rf: FloatArray
-    nu_cmf: FloatArray
-    status: NDArray[np.int64]
-    shell: NDArray[np.int64]
-    time_start: FloatArray
-    rng_draw_counts: NDArray[np.int64]
-
-    @classmethod
-    def allocate(
-        cls, packets: GXPacketCollection, count: int
-    ) -> HEPacketUpdates:
-        """Allocate writable fields for the active packets.
-
-        Parameters
-        ----------
-        packets : GXPacketCollection
-            Collection that supplies field shapes and data types.
-        count : int
-            Number of active packets.
-
-        Returns
-        -------
-        HEPacketUpdates
-            Uninitialized arrays for the time step's packet updates.
-        """
-        return cls._make(
-            np.empty((*array.shape[:-1], count), dtype=array.dtype)
-            for array in (getattr(packets, field) for field in cls._fields)
-        )
-
-    def apply(
-        self, packets: GXPacketCollection, active: NDArray[np.int64]
-    ) -> None:
-        """Write the completed updates into the original packet collection.
-
-        Parameters
-        ----------
-        packets : GXPacketCollection
-            Collection to update.
-        active : numpy.ndarray
-            Original indices corresponding to the staged packet rows.
-        """
-        for field, update in zip(self._fields, self, strict=True):
-            getattr(packets, field)[..., active] = update
 
 
 class HighEnergyState:

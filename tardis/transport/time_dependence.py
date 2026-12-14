@@ -49,8 +49,8 @@ class TimeDependentTransport[State]:
         Parameters
         ----------
         time_step_solver : callable
-            Solver for the time step. A failed solve must leave the supplied
-            state intact.
+            Solver for the time step. It may update the supplied state in
+            place. If it raises, the boundary is not advanced.
 
         Returns
         -------

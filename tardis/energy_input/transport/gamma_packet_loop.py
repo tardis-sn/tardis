@@ -18,9 +18,6 @@ from tardis.energy_input.transport.GXPacket import (
     GXPacket,
     GXPacketStatus,
 )
-from tardis.energy_input.transport.high_energy_state import (
-    HEPacketUpdates,
-)
 from tardis.energy_input.util import (
     C_CGS,
     H_CGS_KEV,
@@ -140,14 +137,13 @@ def gamma_packet_loop(
     energy_bins: NDArray[np.float64],
     estimators: HighEnergyEstimators,
     packets_info_array: NDArray[np.float64],
-    packet_updates: HEPacketUpdates,
 ) -> None:
     """Propagate active high-energy packets to the next physical boundary.
 
     Parameters
     ----------
     packet_collection : GXPacketCollection
-        Packet arrays at the start of the time step.
+        Packet arrays, updated in place for the active packets.
     packet_idxs : numpy.ndarray
         Stable indices of the active packets.
     interval : TransportTimeStep
@@ -159,11 +155,9 @@ def gamma_packet_loop(
     energy_bins : numpy.ndarray
         Escaping spectrum energy grid in keV.
     estimators : HighEnergyEstimators
-        Staged spectra and deposition for this time step.
+        Writable spectra and deposition for this time step.
     packets_info_array : numpy.ndarray
-        Writable tracker rows in active packet order.
-    packet_updates : HEPacketUpdates
-        Writable arrays indexed in active packet order.
+        Writable tracker rows in packet collection order.
     """
     n_threads = get_num_threads()
     energy_out_thread = np.zeros((n_threads, estimators.energy_out.size))
@@ -176,17 +170,17 @@ def gamma_packet_loop(
     energy_deposition_estimator_thread = np.zeros(
         (n_threads, estimators.energy_deposition_estimator.size)
     )
-    # Bind the staged arrays  as variables before prange so Numba writes into caller storage.
-    locations = packet_updates.location
-    directions = packet_updates.direction
-    energies_rf = packet_updates.energy_rf
-    energies_cmf = packet_updates.energy_cmf
-    frequencies_rf = packet_updates.nu_rf
-    frequencies_cmf = packet_updates.nu_cmf
-    statuses = packet_updates.status
-    shells = packet_updates.shell
-    packet_times = packet_updates.time_start
-    rng_draw_counts = packet_updates.rng_draw_counts
+    # Bind the packet arrays as variables before prange so Numba writes into caller storage.
+    locations = packet_collection.location
+    directions = packet_collection.direction
+    energies_rf = packet_collection.energy_rf
+    energies_cmf = packet_collection.energy_cmf
+    frequencies_rf = packet_collection.nu_rf
+    frequencies_cmf = packet_collection.nu_cmf
+    statuses = packet_collection.status
+    shells = packet_collection.shell
+    packet_times = packet_collection.time_start
+    rng_draw_counts = packet_collection.rng_draw_counts
 
     for active_idx in prange(len(packet_idxs)):
         packet_idx = packet_idxs[active_idx]
@@ -206,19 +200,19 @@ def gamma_packet_loop(
             geometry,
             opacity,
             energy_bins,
-            packets_info_array[active_idx],
+            packets_info_array[packet_idx],
             thread_estimators,
         )
-        locations[:, active_idx] = packet.location
-        directions[:, active_idx] = packet.direction
-        energies_rf[active_idx] = packet.energy_rf
-        energies_cmf[active_idx] = packet.energy_cmf
-        frequencies_rf[active_idx] = packet.nu_rf
-        frequencies_cmf[active_idx] = packet.nu_cmf
-        statuses[active_idx] = packet.status
-        shells[active_idx] = packet.shell
-        packet_times[active_idx] = packet.time_start
-        rng_draw_counts[active_idx] = packet.rng_draw_count
+        locations[:, packet_idx] = packet.location
+        directions[:, packet_idx] = packet.direction
+        energies_rf[packet_idx] = packet.energy_rf
+        energies_cmf[packet_idx] = packet.energy_cmf
+        frequencies_rf[packet_idx] = packet.nu_rf
+        frequencies_cmf[packet_idx] = packet.nu_cmf
+        statuses[packet_idx] = packet.status
+        shells[packet_idx] = packet.shell
+        packet_times[packet_idx] = packet.time_start
+        rng_draw_counts[packet_idx] = packet.rng_draw_count
 
     for thread_id in range(n_threads):
         estimators.energy_out[:] += energy_out_thread[thread_id]
