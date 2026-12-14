@@ -25,7 +25,7 @@
     <link rel="shortcut icon" href="../_static/tardis_logo.ico"/>
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=236bb16a"></script>
+      <script src="../_static/documentation_options.js?v=25adcba1"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -611,8 +611,8 @@
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="tardis.energy_input.transport.high_energy_checkpoint.html">tardis.energy_input.transport.high_energy_checkpoint module</a><ul>
-<li class="toctree-l9"><a class="reference internal" href="tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_packets"><code class="docutils literal notranslate"><span class="pre">load_high_energy_packets()</span></code></a></li>
-<li class="toctree-l9"><a class="reference internal" href="tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_packets"><code class="docutils literal notranslate"><span class="pre">save_high_energy_packets()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_checkpoint"><code class="docutils literal notranslate"><span class="pre">load_high_energy_checkpoint()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_checkpoint"><code class="docutils literal notranslate"><span class="pre">save_high_energy_checkpoint()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="tardis.energy_input.transport.high_energy_state.html">tardis.energy_input.transport.high_energy_state module</a><ul>
@@ -4496,12 +4496,13 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="tardis.energy_input.transport.high_energy_timestep.HighEnergyTimeStepSolver.solve">
 <span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transport_state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="tardis.energy_input.transport.high_energy_state.html#tardis.energy_input.transport.high_energy_state.HighEnergyState" title="tardis.energy_input.transport.high_energy_state.HighEnergyState"><span class="pre">HighEnergyState</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">interval</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="tardis.transport.time_grid.html#tardis.transport.time_grid.TransportTimeStep" title="tardis.transport.time_grid.TransportTimeStep"><span class="pre">TransportTimeStep</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="tardis.energy_input.transport.high_energy_state.html#tardis.energy_input.transport.high_energy_state.HighEnergyState" title="tardis.energy_input.transport.high_energy_state.HighEnergyState"><span class="pre">HighEnergyState</span></a></span></span><a class="reference internal" href="../_modules/tardis/energy_input/transport/high_energy_timestep.html#HighEnergyTimeStepSolver.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tardis.energy_input.transport.high_energy_timestep.HighEnergyTimeStepSolver.solve" title="Link to this definition"></a></dt>
-<dd><p>Propagate a time step in place and validate the result.</p>
+<dd><p>Propagate a time step on trial copies and commit after validation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt><strong>transport_state</strong><span class="classifier">HighEnergyState</span></dt><dd><p>Packets, tracker and estimators at the interval start, updated
-in place. A failed validation leaves them partially updated.</p>
+<dt><strong>transport_state</strong><span class="classifier">HighEnergyState</span></dt><dd><p>Packets, tracker and estimators at the interval start. They are
+replaced by the trial values only after every check passes, so a
+failed validation leaves them unchanged.</p>
 </dd>
 <dt><strong>interval</strong><span class="classifier">TransportTimeStep</span></dt><dd><p>Physical lab-frame interval in seconds.</p>
 </dd>

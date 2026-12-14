@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../_static/tardis_logo.ico"/>
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=236bb16a"></script>
+      <script src="../../../_static/documentation_options.js?v=25adcba1"></script>
       <script src="../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -608,8 +608,8 @@
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../api/tardis.energy_input.transport.high_energy_checkpoint.html">tardis.energy_input.transport.high_energy_checkpoint module</a><ul>
-<li class="toctree-l9"><a class="reference internal" href="../../../api/tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_packets"><code class="docutils literal notranslate"><span class="pre">load_high_energy_packets()</span></code></a></li>
-<li class="toctree-l9"><a class="reference internal" href="../../../api/tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_packets"><code class="docutils literal notranslate"><span class="pre">save_high_energy_packets()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="../../../api/tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_checkpoint"><code class="docutils literal notranslate"><span class="pre">load_high_energy_checkpoint()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="../../../api/tardis.energy_input.transport.high_energy_checkpoint.html#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_checkpoint"><code class="docutils literal notranslate"><span class="pre">save_high_energy_checkpoint()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../api/tardis.energy_input.transport.high_energy_state.html">tardis.energy_input.transport.high_energy_state module</a><ul>
@@ -4519,6 +4519,13 @@ class TransportTimeGrid:
         Writable arrays of interval boundaries and effective times.
     widths : numpy.ndarray
         Durations calculated from the current boundaries.
+
+    Raises
+    ------
+    ValueError
+        If the boundaries do not form at least one positive, finite,
+        strictly increasing interval, or an effective time lies outside
+        its interval.
     &quot;&quot;&quot;
 
     def __init__(
@@ -4530,6 +4537,26 @@ class TransportTimeGrid:
         self.effective_times = np.array(
             effective_times, dtype=np.float64, copy=True
         )
+        if self.boundaries.ndim != 1 or self.boundaries.size &lt; 2:
+            raise ValueError(&quot;The time grid needs at least two boundaries.&quot;)
+        if not np.isfinite(self.boundaries).all() or self.boundaries[0] &lt;= 0:
+            raise ValueError(
+                &quot;Time grid boundaries must be positive and finite.&quot;
+            )
+        if np.any(np.diff(self.boundaries) &lt;= 0):
+            raise ValueError(
+                &quot;Time grid boundaries must be strictly increasing.&quot;
+            )
+        if self.effective_times.shape != (self.boundaries.size - 1,):
+            raise ValueError(
+                &quot;The time grid needs one effective time per interval.&quot;
+            )
+        # Written as a negated inclusion so that NaN effective times fail.
+        if not np.all(
+            (self.boundaries[:-1] &lt;= self.effective_times)
+            &amp; (self.effective_times &lt;= self.boundaries[1:])
+        ):
+            raise ValueError(&quot;Effective times must lie within their intervals.&quot;)
 
 <div class="viewcode-block" id="TransportTimeGrid.from_spacing">
 <a class="viewcode-back" href="../../../api/tardis.transport.time_grid.html#tardis.transport.time_grid.TransportTimeGrid.from_spacing">[docs]</a>
@@ -4561,7 +4588,8 @@ class TransportTimeGrid:
         Raises
         ------
         ValueError
-            If the spacing is invalid or NumPy cannot construct the grid.
+            If the spacing is invalid, or the start, end and interval count
+            do not give a valid grid.
         &quot;&quot;&quot;
         if spacing == &quot;log&quot;:
             boundaries = np.geomspace(start, end, interval_count + 1)

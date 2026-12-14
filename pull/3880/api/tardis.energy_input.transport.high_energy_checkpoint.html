@@ -25,7 +25,7 @@
     <link rel="shortcut icon" href="../_static/tardis_logo.ico"/>
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=236bb16a"></script>
+      <script src="../_static/documentation_options.js?v=25adcba1"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -611,8 +611,8 @@
 </ul>
 </li>
 <li class="toctree-l8 current"><a class="current reference internal" href="#">tardis.energy_input.transport.high_energy_checkpoint module</a><ul>
-<li class="toctree-l9"><a class="reference internal" href="#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_packets"><code class="docutils literal notranslate"><span class="pre">load_high_energy_packets()</span></code></a></li>
-<li class="toctree-l9"><a class="reference internal" href="#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_packets"><code class="docutils literal notranslate"><span class="pre">save_high_energy_packets()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_checkpoint"><code class="docutils literal notranslate"><span class="pre">load_high_energy_checkpoint()</span></code></a></li>
+<li class="toctree-l9"><a class="reference internal" href="#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_checkpoint"><code class="docutils literal notranslate"><span class="pre">save_high_energy_checkpoint()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="tardis.energy_input.transport.high_energy_state.html">tardis.energy_input.transport.high_energy_state module</a><ul>
@@ -4486,22 +4486,32 @@
              
   <section id="module-tardis.energy_input.transport.high_energy_checkpoint">
 <span id="tardis-energy-input-transport-high-energy-checkpoint-module"></span><h1>tardis.energy_input.transport.high_energy_checkpoint module<a class="headerlink" href="#module-tardis.energy_input.transport.high_energy_checkpoint" title="Link to this heading"></a></h1>
-<p>Save and load high-energy packet collections at solved boundaries.</p>
+<p>Save and load complete high-energy transport states at solved boundaries.</p>
 <dl class="py function">
-<dt class="sig sig-object py" id="tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_packets">
-<span class="sig-prename descclassname"><span class="pre">tardis.energy_input.transport.high_energy_checkpoint.</span></span><span class="sig-name descname"><span class="pre">load_high_energy_packets</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="tardis.transport.time_dependence.html#tardis.transport.time_dependence.TransportBoundary" title="tardis.transport.time_dependence.TransportBoundary"><span class="pre">TransportBoundary</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="tardis.transport.montecarlo.packets.packet_collections.html#tardis.transport.montecarlo.packets.packet_collections.GXPacketCollection" title="tardis.transport.montecarlo.packets.packet_collections.GXPacketCollection"><span class="pre">GXPacketCollection</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/tardis/energy_input/transport/high_energy_checkpoint.html#load_high_energy_packets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_packets" title="Link to this definition"></a></dt>
-<dd><p>Restore the packet collection and its boundary index.</p>
+<dt class="sig sig-object py" id="tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_checkpoint">
+<span class="sig-prename descclassname"><span class="pre">tardis.energy_input.transport.high_energy_checkpoint.</span></span><span class="sig-name descname"><span class="pre">load_high_energy_checkpoint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="tardis.energy_input.transport.high_energy_state.html#tardis.energy_input.transport.high_energy_state.HighEnergyState" title="tardis.energy_input.transport.high_energy_state.HighEnergyState"><span class="pre">HighEnergyState</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="tardis.transport.time_dependence.html#tardis.transport.time_dependence.TransportBoundary" title="tardis.transport.time_dependence.TransportBoundary"><span class="pre">TransportBoundary</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="tardis.energy_input.transport.high_energy_state.html#tardis.energy_input.transport.high_energy_state.HighEnergyState" title="tardis.energy_input.transport.high_energy_state.HighEnergyState"><span class="pre">HighEnergyState</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/tardis/energy_input/transport/high_energy_checkpoint.html#load_high_energy_checkpoint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tardis.energy_input.transport.high_energy_checkpoint.load_high_energy_checkpoint" title="Link to this definition"></a></dt>
+<dd><p>Restore a solved boundary for the prepared run inputs.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt><strong>path</strong><span class="classifier">pathlib.Path</span></dt><dd><p>File produced by <a class="reference internal" href="#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_packets" title="tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_packets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_high_energy_packets</span></code></a>.</p>
+<dt><strong>path</strong><span class="classifier">pathlib.Path</span></dt><dd><p>File produced by <a class="reference internal" href="#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_checkpoint" title="tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_checkpoint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_high_energy_checkpoint</span></code></a>.</p>
+</dd>
+<dt><strong>state</strong><span class="classifier">HighEnergyState</span></dt><dd><p>Prepared state that supplies the geometry and opacities. It is not
+modified.</p>
 </dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>TransportBoundary</dt><dd><p>Saved packet state. The caller supplies the physical time grid and
-transport coefficients, and starts new output tallies.</p>
+<dt>TransportBoundary</dt><dd><p>Restored state with the saved packets, estimators, and tracker
+records.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>ValueError</dt><dd><p>If the schema version, time grid, or spectrum energy bins differ
+from the prepared run.</p>
 </dd>
 </dl>
 </dd>
@@ -4509,15 +4519,17 @@ transport coefficients, and starts new output tallies.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_packets">
-<span class="sig-prename descclassname"><span class="pre">tardis.energy_input.transport.high_energy_checkpoint.</span></span><span class="sig-name descname"><span class="pre">save_high_energy_packets</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="tardis.transport.time_dependence.html#tardis.transport.time_dependence.TransportBoundary" title="tardis.transport.time_dependence.TransportBoundary"><span class="pre">TransportBoundary</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="tardis.transport.montecarlo.packets.packet_collections.html#tardis.transport.montecarlo.packets.packet_collections.GXPacketCollection" title="tardis.transport.montecarlo.packets.packet_collections.GXPacketCollection"><span class="pre">GXPacketCollection</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../_modules/tardis/energy_input/transport/high_energy_checkpoint.html#save_high_energy_packets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_packets" title="Link to this definition"></a></dt>
-<dd><p>Save packet state and boundary to disk.</p>
+<dt class="sig sig-object py" id="tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_checkpoint">
+<span class="sig-prename descclassname"><span class="pre">tardis.energy_input.transport.high_energy_checkpoint.</span></span><span class="sig-name descname"><span class="pre">save_high_energy_checkpoint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="tardis.transport.time_dependence.html#tardis.transport.time_dependence.TransportBoundary" title="tardis.transport.time_dependence.TransportBoundary"><span class="pre">TransportBoundary</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="tardis.energy_input.transport.high_energy_state.html#tardis.energy_input.transport.high_energy_state.HighEnergyState" title="tardis.energy_input.transport.high_energy_state.HighEnergyState"><span class="pre">HighEnergyState</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../_modules/tardis/energy_input/transport/high_energy_checkpoint.html#save_high_energy_checkpoint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tardis.energy_input.transport.high_energy_checkpoint.save_high_energy_checkpoint" title="Link to this definition"></a></dt>
+<dd><p>Save the solved transport state and its provenance.</p>
+<p>The archive is written next to <code class="xref py py-obj docutils literal notranslate"><span class="pre">path</span></code> and then renamed over it, so an
+interrupted write leaves the previous checkpoint intact.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt><strong>path</strong><span class="classifier">pathlib.Path</span></dt><dd><p>Destination of the packet checkpoint.</p>
+<dt><strong>path</strong><span class="classifier">pathlib.Path</span></dt><dd><p>Destination of the checkpoint.</p>
 </dd>
-<dt><strong>boundary</strong><span class="classifier">TransportBoundary</span></dt><dd><p>Committed packet collection, including seeds and RNG draw counts.</p>
+<dt><strong>boundary</strong><span class="classifier">TransportBoundary</span></dt><dd><p>Solved boundary with its packets, estimators, and tracker records.</p>
 </dd>
 </dl>
 </dd>
