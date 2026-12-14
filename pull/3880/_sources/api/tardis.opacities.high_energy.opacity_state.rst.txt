@@ -1,0 +1,7 @@
+tardis.opacities.high\_energy.opacity\_state module
+===================================================
+
+.. automodule:: tardis.opacities.high_energy.opacity_state
+   :members:
+   :show-inheritance:
+   :undoc-members:

@@ -1,0 +1,7 @@
+tardis.transport.montecarlo.packets.trackers.high\_energy module
+================================================================
+
+.. automodule:: tardis.transport.montecarlo.packets.trackers.high_energy
+   :members:
+   :show-inheritance:
+   :undoc-members:
