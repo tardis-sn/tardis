@@ -38,19 +38,19 @@ class HighEnergyTransportSolver:
             transport_state.estimators.total_energy.copy()
         )
         self.start_boundary_idx = 0
-        self.time_dependent_solver = AdvanceTransportState(
+        self.state_advancer = AdvanceTransportState(
             transport_state.time_grid, TransportBoundary(0, transport_state)
         )
 
     @property
     def boundary_idx(self) -> int:
         """Index of the most recently solved physical boundary."""
-        return self.time_dependent_solver.boundary.idx
+        return self.state_advancer.boundary.idx
 
     @property
     def transport_state(self) -> HighEnergyState:
         """Return the state at the current time boundary."""
-        return self.time_dependent_solver.boundary.state
+        return self.state_advancer.boundary.state
 
     def _resume_checkpoint(self, path: Path) -> None:
         """Restore packets and start fresh diagnostics and estimators.
@@ -61,7 +61,7 @@ class HighEnergyTransportSolver:
             Saved packet collection from the same run inputs and time grid.
         """
         restored = load_high_energy_packets(path)
-        state = self.time_dependent_solver.boundary.state
+        state = self.state_advancer.boundary.state
         if not np.array_equal(
             restored.state.packet_seeds, state.packet_collection.packet_seeds
         ):
@@ -97,7 +97,7 @@ class HighEnergyTransportSolver:
         estimators.total_energy[:, restored.idx :] = (
             self._initial_positron_deposition[:, restored.idx :]
         )
-        self.time_dependent_solver = AdvanceTransportState(
+        self.state_advancer = AdvanceTransportState(
             grid, TransportBoundary(restored.idx, state)
         )
         state.packet_collection = restored.state
@@ -131,10 +131,10 @@ class HighEnergyTransportSolver:
                 )
             self._resume_checkpoint(checkpoint_path)
 
-        while self.time_dependent_solver.advance_step(
+        while self.state_advancer.advance_step(
             self._time_step_solver.solve
         ):
-            boundary = self.time_dependent_solver.boundary
+            boundary = self.state_advancer.boundary
             packets = boundary.state.packet_collection
             completed_step_idx = boundary.idx - 1
             emitted = np.count_nonzero(packets.time_index == completed_step_idx)
