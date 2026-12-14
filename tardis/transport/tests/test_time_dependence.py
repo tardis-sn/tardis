@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from tardis.transport.time_dependence import (
-    TimeDependentTransport,
+    AdvanceTransportState,
     TransportBoundary,
 )
 from tardis.transport.time_grid import TransportTimeGrid, TransportTimeStep
@@ -31,7 +31,7 @@ def test_transport_evolution_commits_resumed_intervals_in_order() -> None:
         np.array([1.0, 2.0, 4.0, 7.0]), np.array([1.5, 3.0, 5.0])
     )
     initial = TransportBoundary(1, PacketState(17, 2.0))
-    transport = TimeDependentTransport(grid, initial)
+    transport = AdvanceTransportState(grid, initial)
     solved_intervals = []
 
     def solve_interval(
@@ -68,7 +68,7 @@ def test_transport_evolution_preserves_boundary_when_solver_rejects_step() -> (
     """
     grid = TransportTimeGrid(np.array([1.0, 2.0]), np.array([1.5]))
     initial = TransportBoundary(0, PacketState(17, 1.0))
-    transport = TimeDependentTransport(grid, initial)
+    transport = AdvanceTransportState(grid, initial)
 
     def reject_interval(
         packet: PacketState, interval: TransportTimeStep

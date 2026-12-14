@@ -17,7 +17,7 @@ class TransportBoundary[State]:
 type TimeStepSolver[State] = Callable[[State, TransportTimeStep], State]
 
 
-class TimeDependentTransport[State]:
+class AdvanceTransportState[State]:
     """Advance committed state on a physical time grid.
 
     Parameters

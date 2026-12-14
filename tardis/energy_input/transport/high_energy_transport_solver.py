@@ -18,7 +18,7 @@ from tardis.transport.montecarlo.estimators.high_energy import (
 )
 from tardis.transport.montecarlo.progress_bars import update_packets_pbar
 from tardis.transport.time_dependence import (
-    TimeDependentTransport,
+    AdvanceTransportState,
     TransportBoundary,
 )
 
@@ -38,7 +38,7 @@ class HighEnergyTransportSolver:
             transport_state.estimators.total_energy.copy()
         )
         self.start_boundary_idx = 0
-        self.time_dependent_solver = TimeDependentTransport(
+        self.time_dependent_solver = AdvanceTransportState(
             transport_state.time_grid, TransportBoundary(0, transport_state)
         )
 
@@ -97,7 +97,7 @@ class HighEnergyTransportSolver:
         estimators.total_energy[:, restored.idx :] = (
             self._initial_positron_deposition[:, restored.idx :]
         )
-        self.time_dependent_solver = TimeDependentTransport(
+        self.time_dependent_solver = AdvanceTransportState(
             grid, TransportBoundary(restored.idx, state)
         )
         state.packet_collection = restored.state
