@@ -32,7 +32,7 @@ from tardis.energy_input.transport.GXPacket import (
     GXPacketStatus,
 )
 from tardis.energy_input.transport.high_energy_checkpoint import (
-    save_high_energy_packets,
+    save_high_energy_checkpoint,
 )
 from tardis.energy_input.transport.high_energy_state import (
     HighEnergyState,
@@ -57,6 +57,7 @@ from tardis.transport.montecarlo.estimators.high_energy import (
     HighEnergyEstimators,
 )
 from tardis.transport.montecarlo.packets.packet_collections import (
+    GX_PACKET_FIELDS,
     GXPacketCollection,
 )
 from tardis.transport.time_dependence import TransportBoundary
@@ -1144,17 +1145,17 @@ def first_step_checkpoint(
     """
 
     def interrupt_after_save(
-        path: Path, boundary: TransportBoundary[GXPacketCollection]
+        path: Path, boundary: TransportBoundary[HighEnergyState]
     ) -> None:
         """Save the boundary before simulating an interrupted solve."""
-        save_high_energy_packets(path, boundary)
+        save_high_energy_checkpoint(path, boundary)
         raise InterruptedError("Stopped after saving the first boundary")
 
     checkpoint = tmp_path / "boundary.npz"
     with monkeypatch.context() as patch:
         patch.setattr(
             high_energy_transport_solver,
-            "save_high_energy_packets",
+            "save_high_energy_checkpoint",
             interrupt_after_save,
         )
         with pytest.raises(InterruptedError, match="Stopped after saving"):
@@ -1266,7 +1267,19 @@ def test_high_energy_census_preserves_consumed_random_draw(
     """
     with np.load(first_step_checkpoint, allow_pickle=False) as archive:
         assert set(archive.files) == {
+            "schema_version",
+            "tardis_version",
+            "numba_threads",
             "boundary_idx",
+            "time_boundaries",
+            "effective_times",
+            "energy_bins",
+            "tracker_records",
+            "estimator_energy_out",
+            "estimator_energy_out_cosi",
+            "estimator_energy_deposited_gamma",
+            "estimator_total_energy",
+            "estimator_energy_deposition_estimator",
             "location",
             "direction",
             "energy_rf",
@@ -1444,8 +1457,8 @@ def test_high_energy_step_rejects_invalid_tally_without_commit(
         ),
     )
     checkpoint = tmp_path / "boundary.npz"
-    save_high_energy_packets(
-        checkpoint, TransportBoundary(0, gamma_packet_collection)
+    save_high_energy_checkpoint(
+        checkpoint, transport_solver.state_advancer.boundary
     )
     original = checkpoint.read_bytes()
     original_estimators = transport_solver.transport_state.estimators.copy()
@@ -1470,8 +1483,7 @@ def test_high_energy_step_rejects_invalid_tally_without_commit(
     assert checkpoint.read_bytes() == original
     with np.load(checkpoint, allow_pickle=False) as archive:
         packets = transport_solver.transport_state.packet_collection
-        for field in archive.files:
-            if field != "boundary_idx":
-                np.testing.assert_array_equal(
-                    getattr(packets, field), archive[field]
-                )
+        for field in GX_PACKET_FIELDS:
+            np.testing.assert_array_equal(
+                getattr(packets, field), archive[field]
+            )

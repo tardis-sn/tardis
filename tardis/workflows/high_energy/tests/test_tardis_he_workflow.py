@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal, assert_index_equal
@@ -65,14 +64,15 @@ def test_he_workflow_resumes_checkpoint(
     he_workflow_minimal_run_params: dict[str, object],
     tmp_path: Path,
 ) -> None:
-    """Verify packet-only restart at the final workflow boundary.
+    """Verify restart at the final workflow boundary.
 
-    Claim: A completed checkpoint restores packets without replaying any
-    past output, and a checkpoint from a different packet seed is rejected.
+    Claim: A completed checkpoint restores the packets and every output
+    accumulated before it, and a checkpoint from a different packet seed is
+    rejected.
     Regime: Ten packets with detailed opacity for each ejecta configuration.
-    Verification: The resumed run has the same axes and no remaining
-    intervals, so every transport tally is exactly zero. Changing only
-    the seed must produce an input mismatch.
+    Verification: The resumed run has no remaining intervals, so every
+    output must equal the original exactly. Changing only the seed must
+    produce an input mismatch.
     """
     params = he_workflow_minimal_run_params | {"number_of_packets": 10}
     checkpoint = tmp_path / "gamma.npz"
@@ -82,16 +82,10 @@ def test_he_workflow_resumes_checkpoint(
     resumed = he_workflow_instance_session.run(
         **params, checkpoint_path=checkpoint, resume=True
     )
-    assert_frame_equal(
-        resumed.decay_radiation, original.decay_radiation, check_exact=True
-    )
     for field in original.hdf_properties:
-        if field != "decay_radiation":
-            expected = getattr(original, field)
-            actual = getattr(resumed, field)
-            assert actual.index.equals(expected.index)
-            assert actual.columns.equals(expected.columns)
-            np.testing.assert_array_equal(actual.to_numpy(), 0.0)
+        assert_frame_equal(
+            getattr(resumed, field), getattr(original, field), check_exact=True
+        )
     with pytest.raises(ValueError, match="does not match"):
         he_workflow_instance_session.run(
             **(params | {"seed": 1994}), checkpoint_path=checkpoint, resume=True

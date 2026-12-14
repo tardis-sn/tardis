@@ -231,7 +231,6 @@ class TARDISHEWorkflow:
             checkpoint_path=checkpoint_path, resume=resume
         )
         refresh_packet_pbar()
-        positron_energy[:, : transport_solver.start_boundary_idx] = 0.0
         return TARDISHEWorkflowResult.from_transport(
             solved_state,
             decay_over_time,

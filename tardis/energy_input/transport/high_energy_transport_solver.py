@@ -6,15 +6,12 @@ import numpy as np
 
 from tardis.energy_input.transport.GXPacket import GXPacketStatus
 from tardis.energy_input.transport.high_energy_checkpoint import (
-    load_high_energy_packets,
-    save_high_energy_packets,
+    load_high_energy_checkpoint,
+    save_high_energy_checkpoint,
 )
 from tardis.energy_input.transport.high_energy_state import HighEnergyState
 from tardis.energy_input.transport.high_energy_timestep import (
     HighEnergyTimeStepSolver,
-)
-from tardis.transport.montecarlo.estimators.high_energy import (
-    HighEnergyEstimators,
 )
 from tardis.transport.montecarlo.progress_bars import update_packets_pbar
 from tardis.transport.time_dependence import (
@@ -34,10 +31,6 @@ class HighEnergyTransportSolver:
 
     def __init__(self, transport_state: HighEnergyState) -> None:
         self._time_step_solver = HighEnergyTimeStepSolver()
-        self._initial_positron_deposition = (
-            transport_state.estimators.total_energy.copy()
-        )
-        self.start_boundary_idx = 0
         self.state_advancer = AdvanceTransportState(
             transport_state.time_grid, TransportBoundary(0, transport_state)
         )
@@ -53,17 +46,18 @@ class HighEnergyTransportSolver:
         return self.state_advancer.boundary.state
 
     def _resume_checkpoint(self, path: Path) -> None:
-        """Restore packets and start fresh diagnostics and estimators.
+        """Restore the packets, estimators, and tracker of a solved boundary.
 
         Parameters
         ----------
         path : pathlib.Path
-            Saved packet collection from the same run inputs and time grid.
+            Checkpoint from the same run inputs and time grid.
         """
-        restored = load_high_energy_packets(path)
         state = self.state_advancer.boundary.state
+        restored = load_high_energy_checkpoint(path, state)
+        restored_packets = restored.state.packet_collection
         if not np.array_equal(
-            restored.state.packet_seeds, state.packet_collection.packet_seeds
+            restored_packets.packet_seeds, state.packet_collection.packet_seeds
         ):
             raise ValueError(
                 "High-energy checkpoint does not match the prepared packet seeds."
@@ -74,36 +68,24 @@ class HighEnergyTransportSolver:
             raise ValueError(
                 "High-energy checkpoint time boundary is outside the grid."
             )
-        emission_idxs = restored.state.time_index
+        emission_idxs = restored_packets.time_index
         if not np.array_equal(
             emission_idxs, state.packet_collection.time_index
         ):
             raise ValueError(
                 "High-energy checkpoint does not match the prepared packet emission steps."
             )
-        live = restored.state.status == GXPacketStatus.IN_PROCESS
+        live = restored_packets.status == GXPacketStatus.IN_PROCESS
         emitted = emission_idxs < restored.idx
         if np.any(
-            restored.state.time_start[emitted & live]
+            restored_packets.time_start[emitted & live]
             != grid.boundaries[restored.idx]
         ):
             raise ValueError(
                 "High-energy checkpoint packet times do not match the time boundary."
             )
 
-        estimators = HighEnergyEstimators._make(
-            np.zeros_like(array) for array in state.estimators
-        )
-        estimators.total_energy[:, restored.idx :] = (
-            self._initial_positron_deposition[:, restored.idx :]
-        )
-        self.state_advancer = AdvanceTransportState(
-            grid, TransportBoundary(restored.idx, state)
-        )
-        state.packet_collection = restored.state
-        state.estimators = estimators
-        state.packet_tracker.records.fill(0.0)
-        self.start_boundary_idx = restored.idx
+        self.state_advancer = AdvanceTransportState(grid, restored)
         update_packets_pbar(np.count_nonzero(emitted), emission_idxs.size)
 
     def solve(
@@ -116,8 +98,8 @@ class HighEnergyTransportSolver:
         checkpoint_path : pathlib.Path, optional
             File to update after each solved boundary.
         resume : bool, optional
-            Restore packets using the original run inputs. Accumulate
-            diagnostics and estimators from the saved boundary onward.
+            Restore the saved packets, estimators, and diagnostics using
+            the original run inputs, and continue from the saved boundary.
 
         Returns
         -------
@@ -131,9 +113,7 @@ class HighEnergyTransportSolver:
                 )
             self._resume_checkpoint(checkpoint_path)
 
-        while self.state_advancer.advance_step(
-            self._time_step_solver.solve
-        ):
+        while self.state_advancer.advance_step(self._time_step_solver.solve):
             boundary = self.state_advancer.boundary
             packets = boundary.state.packet_collection
             completed_step_idx = boundary.idx - 1
@@ -142,8 +122,6 @@ class HighEnergyTransportSolver:
                 update_packets_pbar(emitted, packets.time_index.size)
 
             if checkpoint_path is not None:
-                save_high_energy_packets(
-                    checkpoint_path, TransportBoundary(boundary.idx, packets)
-                )
+                save_high_energy_checkpoint(checkpoint_path, boundary)
 
         return self.transport_state
