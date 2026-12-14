@@ -1413,7 +1413,7 @@ def test_single_high_energy_packet_loop_escapes(
     )
 
 
-def test_high_energy_step_rejects_invalid_tally_without_checkpoint(
+def test_high_energy_step_rejects_invalid_tally_without_commit(
     gamma_packet_collection: GXPacketCollection,
     high_energy_time_grid: TransportTimeGrid,
     high_energy_geometry: HomologousRadial1DGeometry,
@@ -1422,14 +1422,15 @@ def test_high_energy_step_rejects_invalid_tally_without_checkpoint(
     high_energy_estimators: HighEnergyEstimators,
     tmp_path: Path,
 ) -> None:
-    """Verify a failed tally check does not overwrite the checkpoint.
+    """Verify rollback after a failed tally check.
 
-    Claim: A rejected interval leaves the solved clock and the saved
-    checkpoint at the previous boundary.
+    Claim: A rejected interval leaves the solved clock and state intact.
     Regime: One transparent flight with a deliberately nonfinite entry in
     the step's total deposition tally.
     Verification: Require the expected validation error and compare the
-    boundary index and checkpoint bytes before and after the attempt.
+    boundary index, estimators, diagnostics, packet arrays, and checkpoint
+    bytes before and after the attempt. Exact equality detects a partial
+    commit.
     """
     high_energy_estimators.total_energy[0, 0] = np.nan
     transport_solver = HighEnergyTransportSolver(
@@ -1447,9 +1448,30 @@ def test_high_energy_step_rejects_invalid_tally_without_checkpoint(
         checkpoint, TransportBoundary(0, gamma_packet_collection)
     )
     original = checkpoint.read_bytes()
+    original_estimators = transport_solver.transport_state.estimators.copy()
+    original_records = (
+        transport_solver.transport_state.packet_tracker.records.copy()
+    )
 
     with pytest.raises(ValueError, match="Nonfinite high-energy tally"):
         transport_solver.solve(checkpoint)
 
     assert transport_solver.boundary_idx == 0
+    for actual, expected in zip(
+        transport_solver.transport_state.estimators,
+        original_estimators,
+        strict=True,
+    ):
+        np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(
+        transport_solver.transport_state.packet_tracker.records,
+        original_records,
+    )
     assert checkpoint.read_bytes() == original
+    with np.load(checkpoint, allow_pickle=False) as archive:
+        packets = transport_solver.transport_state.packet_collection
+        for field in archive.files:
+            if field != "boundary_idx":
+                np.testing.assert_array_equal(
+                    getattr(packets, field), archive[field]
+                )

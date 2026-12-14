@@ -8,6 +8,10 @@ from tardis.energy_input.transport.gamma_packet_loop import (
 )
 from tardis.energy_input.transport.GXPacket import GXPacketStatus
 from tardis.energy_input.transport.high_energy_state import HighEnergyState
+from tardis.transport.montecarlo.packets.packet_collections import (
+    GX_PACKET_FIELDS,
+    GXPacketCollection,
+)
 from tardis.transport.time_grid import TransportTimeStep
 
 
@@ -21,13 +25,14 @@ class HighEnergyTimeStepSolver:
     def solve(
         self, transport_state: HighEnergyState, interval: TransportTimeStep
     ) -> HighEnergyState:
-        """Propagate a time step in place and validate the result.
+        """Propagate a time step on trial copies and commit after validation.
 
         Parameters
         ----------
         transport_state : HighEnergyState
-            Packets, tracker and estimators at the interval start, updated
-            in place. A failed validation leaves them partially updated.
+            Packets, tracker and estimators at the interval start. They are
+            replaced by the trial values only after every check passes, so a
+            failed validation leaves them unchanged.
         interval : TransportTimeStep
             Physical lab-frame interval in seconds.
 
@@ -41,20 +46,30 @@ class HighEnergyTimeStepSolver:
             raise ValueError(
                 "High-energy transport requires a fixed Numba thread count."
             )
-        packets = transport_state.packet_collection
+        solved_packets = transport_state.packet_collection
         active = np.flatnonzero(
-            (packets.time_index <= time_idx)
-            & (packets.status == GXPacketStatus.IN_PROCESS)
+            (solved_packets.time_index <= time_idx)
+            & (solved_packets.status == GXPacketStatus.IN_PROCESS)
         )
         if not active.size:
             return transport_state
 
-        step_estimators = transport_state.estimators.for_time_step(time_idx)
-        initial_total_energy = step_estimators.total_energy.copy()
-        initial_energy_deposited_gamma = (
-            step_estimators.energy_deposited_gamma.copy()
+        # Transport never writes packet identity or emission fields, so the
+        # trial shares them with the solved packets.
+        packets = GXPacketCollection(
+            *(
+                getattr(solved_packets, field)
+                if field in ("time_index", "source_isotopes", "packet_seeds")
+                else getattr(solved_packets, field).copy()
+                for field in GX_PACKET_FIELDS
+            )
         )
-        records = transport_state.packet_tracker.records
+        estimators = transport_state.estimators.copy()
+        records = transport_state.packet_tracker.records.copy()
+        solved_step_estimators = transport_state.estimators.for_time_step(
+            time_idx
+        )
+        step_estimators = estimators.for_time_step(time_idx)
         gamma_packet_loop(
             packets,
             active,
@@ -85,9 +100,9 @@ class HighEnergyTimeStepSolver:
                 f"In process packet times differ from time boundary {time_idx + 1}."
             )
         expected_energy = (
-            initial_total_energy
+            solved_step_estimators.total_energy
             + step_estimators.energy_deposited_gamma
-            - initial_energy_deposited_gamma
+            - solved_step_estimators.energy_deposited_gamma
         )
         if not np.allclose(
             step_estimators.total_energy, expected_energy, rtol=1e-12, atol=0.0
@@ -95,4 +110,8 @@ class HighEnergyTimeStepSolver:
             raise ValueError(
                 f"Inconsistent deposited energy at time step {time_idx}."
             )
+
+        transport_state.packet_collection = packets
+        transport_state.estimators = estimators
+        transport_state.packet_tracker.records = records
         return transport_state
