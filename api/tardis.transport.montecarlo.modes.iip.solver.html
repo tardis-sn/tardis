@@ -25,7 +25,7 @@
     <link rel="shortcut icon" href="../_static/tardis_logo.ico"/>
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=1fbb226a"></script>
+      <script src="../_static/documentation_options.js?v=a1844e8b"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -1352,6 +1352,7 @@
 <li class="toctree-l10"><a class="reference internal" href="tardis.opacities.continuum.continuum_state_numba.html#tardis.opacities.continuum.continuum_state_numba.ContinuumOpacityStateNumba.class_type"><code class="docutils literal notranslate"><span class="pre">ContinuumOpacityStateNumba.class_type</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l9"><a class="reference internal" href="tardis.opacities.continuum.continuum_state_numba.html#tardis.opacities.continuum.continuum_state_numba.create_empty_continuum_state_numba"><code class="docutils literal notranslate"><span class="pre">create_empty_continuum_state_numba()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="tardis.opacities.continuum.macro_atom_state.html">tardis.opacities.continuum.macro_atom_state module</a><ul>
@@ -1574,7 +1575,6 @@
 <li class="toctree-l7"><a class="reference internal" href="tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState"><code class="docutils literal notranslate"><span class="pre">OpacityState</span></code></a><ul>
 <li class="toctree-l8"><a class="reference internal" href="tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.from_legacy_plasma"><code class="docutils literal notranslate"><span class="pre">OpacityState.from_legacy_plasma()</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.from_plasma"><code class="docutils literal notranslate"><span class="pre">OpacityState.from_plasma()</span></code></a></li>
-<li class="toctree-l8"><a class="reference internal" href="tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.to_numba"><code class="docutils literal notranslate"><span class="pre">OpacityState.to_numba()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -4464,12 +4464,12 @@
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tardis.transport.montecarlo.modes.iip.solver.MCTransportSolverIIP.run">
-<span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transport_state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_progress_bars</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tardis/transport/montecarlo/modes/iip/solver.html#MCTransportSolverIIP.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tardis.transport.montecarlo.modes.iip.solver.MCTransportSolverIIP.run" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transport_state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="tardis.transport.montecarlo.montecarlo_transport_state.html#tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState" title="tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState"><span class="pre">MonteCarloTransportState</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_progress_bars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../_modules/tardis/transport/montecarlo/modes/iip/solver.html#MCTransportSolverIIP.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tardis.transport.montecarlo.modes.iip.solver.MCTransportSolverIIP.run" title="Link to this definition"></a></dt>
 <dd><p>Run the Monte Carlo calculation using IIP mode (continuum always enabled).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt><strong>transport_state</strong><span class="classifier">tardis.transport.montecarlo.transport_state.TransportState</span></dt><dd><p>Transport state containing all the data needed for the Monte Carlo simulation</p>
+<dt><strong>transport_state</strong><span class="classifier">tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState</span></dt><dd><p>Transport state containing all the data needed for the Monte Carlo simulation</p>
 </dd>
 <dt><strong>show_progress_bars</strong><span class="classifier">bool</span></dt><dd><p>Show progress bars</p>
 </dd>
@@ -4494,7 +4494,7 @@
 
   <div role="contentinfo">
     <p>&#169; Copyright 2013-2026, TARDIS Collaboration.
-      <span class="lastupdated">Last updated on 13 Dec 2026.
+      <span class="lastupdated">Last updated on 14 Dec 2026.
       </span></p>
   </div>
 

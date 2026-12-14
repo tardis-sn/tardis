@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../../_static/tardis_logo.ico"/>
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=1fbb226a"></script>
+      <script src="../../../../_static/documentation_options.js?v=a1844e8b"></script>
       <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -1349,6 +1349,7 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../api/tardis.opacities.continuum.continuum_state_numba.html#tardis.opacities.continuum.continuum_state_numba.ContinuumOpacityStateNumba.class_type"><code class="docutils literal notranslate"><span class="pre">ContinuumOpacityStateNumba.class_type</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../api/tardis.opacities.continuum.continuum_state_numba.html#tardis.opacities.continuum.continuum_state_numba.create_empty_continuum_state_numba"><code class="docutils literal notranslate"><span class="pre">create_empty_continuum_state_numba()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.opacities.continuum.macro_atom_state.html">tardis.opacities.continuum.macro_atom_state module</a><ul>
@@ -1571,7 +1572,6 @@
 <li class="toctree-l7"><a class="reference internal" href="../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState"><code class="docutils literal notranslate"><span class="pre">OpacityState</span></code></a><ul>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.from_legacy_plasma"><code class="docutils literal notranslate"><span class="pre">OpacityState.from_legacy_plasma()</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.from_plasma"><code class="docutils literal notranslate"><span class="pre">OpacityState.from_plasma()</span></code></a></li>
-<li class="toctree-l8"><a class="reference internal" href="../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.to_numba"><code class="docutils literal notranslate"><span class="pre">OpacityState.to_numba()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -4395,7 +4395,9 @@
            <div itemprop="articleBody">
              
   <h1>Source code for tardis.opacities.continuum.continuum_state_numba</h1><div class="highlight"><pre>
-<span></span>import numba as nb
+<span></span>from typing import Self
+
+import numba as nb
 import numpy as np
 import numpy.typing as npt
 from numba.experimental import jitclass
@@ -4455,7 +4457,74 @@ class ContinuumOpacityStateNumba:
         self.k_packet_idx = k_packet_idx
         self.absorbing_markov_probabilities = absorbing_markov_probabilities
         self.macro_level_to_reduced_idx = macro_level_to_reduced_idx
-        self.reduced_to_macro_level_idx = reduced_to_macro_level_idx</div>
+        self.reduced_to_macro_level_idx = reduced_to_macro_level_idx
+
+    def __getitem__(self, i: slice) -&gt; Self:
+        &quot;&quot;&quot;Return a shell-sliced view of this continuum state.
+
+        Per-shell arrays are sliced along their shell axis. Per-continuum and
+        per-frequency data, such as thresholds and cross-sections, are shared.
+        &quot;&quot;&quot;
+        return ContinuumOpacityStateNumba(
+            self.bf_threshold_list_nu,
+            self.p_fb_deactivation[:, i],
+            self.photo_ion_nu_threshold_mins,
+            self.photo_ion_nu_threshold_maxs,
+            self.photo_ion_block_references,
+            self.chi_bf[:, i],
+            self.x_sect,
+            self.phot_nus,
+            self.ff_opacity_factor[i],
+            self.emissivities[:, i],
+            self.photo_ion_activation_idx,
+            self.k_packet_idx,
+            self.absorbing_markov_probabilities[i],
+            self.macro_level_to_reduced_idx,
+            self.reduced_to_macro_level_idx,
+        )</div>
+
+
+
+<div class="viewcode-block" id="create_empty_continuum_state_numba">
+<a class="viewcode-back" href="../../../../api/tardis.opacities.continuum.continuum_state_numba.html#tardis.opacities.continuum.continuum_state_numba.create_empty_continuum_state_numba">[docs]</a>
+def create_empty_continuum_state_numba(
+    n_shells: int,
+) -&gt; ContinuumOpacityStateNumba:
+    &quot;&quot;&quot;Create a continuum state with no bound-free continua and no free-free opacity.
+
+    Transport without continuum processes carries this state so that every
+    opacity state has the same Numba type. There are no bound-free thresholds,
+    so no bound-free interpolation grid exists, and the zero free-free factors
+    give zero free-free opacity in every shell.
+
+    Parameters
+    ----------
+    n_shells : int
+        Number of shells in the model.
+
+    Returns
+    -------
+    ContinuumOpacityStateNumba
+        Continuum state with zero-length bound-free arrays and zero free-free
+        opacity factors.
+    &quot;&quot;&quot;
+    return ContinuumOpacityStateNumba(
+        np.zeros(0),
+        np.zeros((0, n_shells)),
+        np.zeros(0),
+        np.zeros(0),
+        np.zeros(1, dtype=np.int64),
+        np.zeros((0, n_shells)),
+        np.zeros(0),
+        np.zeros(0),
+        np.zeros(n_shells),
+        np.zeros((0, n_shells)),
+        np.zeros(0, dtype=np.int64),
+        -1,
+        np.zeros((n_shells, 0, 0)),
+        np.zeros(0, dtype=np.int64),
+        np.zeros(0, dtype=np.int64),
+    )</div>
 
 </pre></div>
 
@@ -4467,7 +4536,7 @@ class ContinuumOpacityStateNumba:
 
   <div role="contentinfo">
     <p>&#169; Copyright 2013-2026, TARDIS Collaboration.
-      <span class="lastupdated">Last updated on 13 Dec 2026.
+      <span class="lastupdated">Last updated on 14 Dec 2026.
       </span></p>
   </div>
 

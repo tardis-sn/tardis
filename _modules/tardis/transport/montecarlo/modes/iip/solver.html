@@ -24,7 +24,7 @@
     <link rel="shortcut icon" href="../../../../../../_static/tardis_logo.ico"/>
       <script src="../../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../../_static/documentation_options.js?v=1fbb226a"></script>
+      <script src="../../../../../../_static/documentation_options.js?v=a1844e8b"></script>
       <script src="../../../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -1349,6 +1349,7 @@
 <li class="toctree-l10"><a class="reference internal" href="../../../../../../api/tardis.opacities.continuum.continuum_state_numba.html#tardis.opacities.continuum.continuum_state_numba.ContinuumOpacityStateNumba.class_type"><code class="docutils literal notranslate"><span class="pre">ContinuumOpacityStateNumba.class_type</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l9"><a class="reference internal" href="../../../../../../api/tardis.opacities.continuum.continuum_state_numba.html#tardis.opacities.continuum.continuum_state_numba.create_empty_continuum_state_numba"><code class="docutils literal notranslate"><span class="pre">create_empty_continuum_state_numba()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../../../api/tardis.opacities.continuum.macro_atom_state.html">tardis.opacities.continuum.macro_atom_state module</a><ul>
@@ -1571,7 +1572,6 @@
 <li class="toctree-l7"><a class="reference internal" href="../../../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState"><code class="docutils literal notranslate"><span class="pre">OpacityState</span></code></a><ul>
 <li class="toctree-l8"><a class="reference internal" href="../../../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.from_legacy_plasma"><code class="docutils literal notranslate"><span class="pre">OpacityState.from_legacy_plasma()</span></code></a></li>
 <li class="toctree-l8"><a class="reference internal" href="../../../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.from_plasma"><code class="docutils literal notranslate"><span class="pre">OpacityState.from_plasma()</span></code></a></li>
-<li class="toctree-l8"><a class="reference internal" href="../../../../../../api/tardis.opacities.opacity_state.html#tardis.opacities.opacity_state.OpacityState.to_numba"><code class="docutils literal notranslate"><span class="pre">OpacityState.to_numba()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -4520,10 +4520,7 @@ class MCTransportSolverIIP(HDFWriterMixin):
         opacity_state_numba = opacity_state.to_numba(
             macro_atom_state,
             self.line_interaction_type,
-            continuum_processes_enabled=True,
-        )
-        continuum_state_numba = continuum_state.to_numba(
-            opacity_state.t_electrons, macro_atom_state
+            continuum_state=continuum_state,
         )
 
         transport_state = MonteCarloTransportState(
@@ -4533,7 +4530,6 @@ class MCTransportSolverIIP(HDFWriterMixin):
             time_explosion=simulation_state.time_explosion,
             n_levels_bf_species_by_n_cells_tuple=n_levels_bf_species_by_n_cells_tuple,
         )
-        transport_state.continuum_state_numba = continuum_state_numba
 
         # IIP mode: full relativity always enabled
         transport_state.enable_full_relativity = True
@@ -4547,15 +4543,15 @@ class MCTransportSolverIIP(HDFWriterMixin):
 <a class="viewcode-back" href="../../../../../../api/tardis.transport.montecarlo.modes.iip.solver.html#tardis.transport.montecarlo.modes.iip.solver.MCTransportSolverIIP.run">[docs]</a>
     def run(
         self,
-        transport_state,
-        show_progress_bars=True,
-    ):
+        transport_state: MonteCarloTransportState,
+        show_progress_bars: bool = True,
+    ) -&gt; None:
         &quot;&quot;&quot;
         Run the Monte Carlo calculation using IIP mode (continuum always enabled).
 
         Parameters
         ----------
-        transport_state : tardis.transport.montecarlo.transport_state.TransportState
+        transport_state : tardis.transport.montecarlo.montecarlo_transport_state.MonteCarloTransportState
             Transport state containing all the data needed for the Monte Carlo simulation
         show_progress_bars : bool
             Show progress bars
@@ -4590,7 +4586,6 @@ class MCTransportSolverIIP(HDFWriterMixin):
             transport_state.geometry_state_numba,
             transport_state.time_explosion.cgs.value,
             transport_state.opacity_state_numba,
-            transport_state.continuum_state_numba,
             self.montecarlo_configuration,
             transport_state.n_levels_bf_species_by_n_cells_tuple,
             trackers_list,
@@ -4726,7 +4721,7 @@ class MCTransportSolverIIP(HDFWriterMixin):
 
   <div role="contentinfo">
     <p>&#169; Copyright 2013-2026, TARDIS Collaboration.
-      <span class="lastupdated">Last updated on 13 Dec 2026.
+      <span class="lastupdated">Last updated on 14 Dec 2026.
       </span></p>
   </div>
 
