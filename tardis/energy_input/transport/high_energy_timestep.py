@@ -39,7 +39,7 @@ class HighEnergyTimeStepSolver:
         time_idx = interval.idx
         if numba.get_num_threads() != self.nthreads:
             raise ValueError(
-                "High-energy evolution requires a fixed Numba thread count."
+                "High-energy transport requires a fixed Numba thread count."
             )
         packets = transport_state.packet_collection
         active = np.flatnonzero(

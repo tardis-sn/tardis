@@ -23,7 +23,7 @@ from tardis.transport.time_dependence import (
 )
 
 
-class HighEnergyEvolution:
+class HighEnergyTransportSolver:
     """Advance high-energy packets over a physical time grid.
 
     Parameters

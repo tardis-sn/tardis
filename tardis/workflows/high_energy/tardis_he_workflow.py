@@ -18,10 +18,10 @@ from tardis.energy_input.gamma_ray_channel import (
 from tardis.energy_input.gamma_ray_transport import (
     calculate_ejecta_velocity_volume,
 )
-from tardis.energy_input.transport.high_energy_evolution import (
-    HighEnergyEvolution,
-)
 from tardis.energy_input.transport.high_energy_state import HighEnergyState
+from tardis.energy_input.transport.high_energy_transport_solver import (
+    HighEnergyTransportSolver,
+)
 from tardis.io.atom_data import AtomData
 from tardis.io.configuration.config_reader import Configuration
 from tardis.io.hdf_writer_mixin import HDFWriterMixin
@@ -226,12 +226,12 @@ class TARDISHEWorkflow:
             energy_bins=energy_bins,
             estimators=estimators,
         )
-        evolution = HighEnergyEvolution(transport_state)
-        solved_state = evolution.solve(
+        transport_solver = HighEnergyTransportSolver(transport_state)
+        solved_state = transport_solver.solve(
             checkpoint_path=checkpoint_path, resume=resume
         )
         refresh_packet_pbar()
-        positron_energy[:, : evolution.start_boundary_idx] = 0.0
+        positron_energy[:, : transport_solver.start_boundary_idx] = 0.0
         return TARDISHEWorkflowResult.from_transport(
             solved_state,
             decay_over_time,

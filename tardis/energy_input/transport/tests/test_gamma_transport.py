@@ -8,7 +8,7 @@ from numpy.typing import NDArray
 from tardisbase.testing.regression_data.regression_data import RegressionData
 
 import tardis.energy_input.transport.gamma_packet_loop as gamma_packet_loop
-import tardis.energy_input.transport.high_energy_evolution as high_energy_evolution
+import tardis.energy_input.transport.high_energy_transport_solver as high_energy_transport_solver
 from tardis.conftest import sync_ndarray_assert_allclose
 from tardis.energy_input.transport.gamma_packet_loop import (
     HighEnergyThreadEstimators,
@@ -34,11 +34,11 @@ from tardis.energy_input.transport.GXPacket import (
 from tardis.energy_input.transport.high_energy_checkpoint import (
     save_high_energy_packets,
 )
-from tardis.energy_input.transport.high_energy_evolution import (
-    HighEnergyEvolution,
-)
 from tardis.energy_input.transport.high_energy_state import (
     HighEnergyState,
+)
+from tardis.energy_input.transport.high_energy_transport_solver import (
+    HighEnergyTransportSolver,
 )
 from tardis.energy_input.util import (
     C_CGS,
@@ -464,7 +464,7 @@ def test_gamma_packet_loop_negative_time_index(
     gamma_packet_collection.time_index[0] = -1
 
     with pytest.raises(ValueError, match="Packet time index less than 0!"):
-        HighEnergyEvolution(
+        HighEnergyTransportSolver(
             HighEnergyState(
                 gamma_packet_collection,
                 geometry_state_numba=high_energy_geometry.to_numba(),
@@ -547,7 +547,7 @@ def test_gamma_packet_loop_estimator_for_noninteracting_segment(
         distance_interaction, distance_boundary, distance_time
     )
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -610,7 +610,7 @@ def test_gamma_packet_loop_escape_binning(
     gamma_packet_collection.location[:, 0] = np.array([1.9e14, 0.0, 0.0])
     gamma_packet_collection.direction[:, 0] = np.array([1.0, 0.0, 0.0])
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -663,7 +663,7 @@ def test_gamma_packet_loop_inward_crosses_center(
     """
     gamma_packet_collection.direction[:, 0] = np.array([-1.0, 0.0, 0.0])
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -716,7 +716,7 @@ def test_gamma_packet_loop_tardis_opacity(
     gamma_packet_collection.location[:, 0] = np.array([1.9e14, 0.0, 0.0])
     gamma_packet_collection.direction[:, 0] = np.array([1.0, 0.0, 0.0])
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -766,7 +766,7 @@ def test_gamma_packet_loop_invalid_opacity_type(
     match: str,
 ) -> None:
     with pytest.raises(ValueError, match=match):
-        HighEnergyEvolution(
+        HighEnergyTransportSolver(
             HighEnergyState(
                 gamma_packet_collection,
                 geometry_state_numba=high_energy_geometry.to_numba(),
@@ -817,7 +817,7 @@ def test_gamma_packet_loop_time_boundary_end_numba_disabled(
         ),
     )
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -878,7 +878,7 @@ def test_gamma_packet_loop_inner_boundary_end_numba_disabled(
         ),
     )
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -950,7 +950,7 @@ def test_gamma_packet_loop_interaction_deposition_numba_disabled(
         ),
     )
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -1044,7 +1044,7 @@ def test_gamma_packet_loop_scattered_escape_numba_disabled(
         process_packet_path_as_pair_creation,
     )
 
-    transport_state = HighEnergyEvolution(
+    transport_state = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -1075,13 +1075,13 @@ def test_gamma_packet_loop_scattered_escape_numba_disabled(
 
 
 @pytest.fixture
-def transparent_two_step_evolution(
+def transparent_two_step_transport_solver(
     gamma_packet_collection: GXPacketCollection,
     high_energy_geometry: HomologousRadial1DGeometry,
     high_energy_opacity: HighEnergyOpacityState,
     high_energy_bins: NDArray[np.float64],
     high_energy_estimators: HighEnergyEstimators,
-) -> HighEnergyEvolution:
+) -> HighEnergyTransportSolver:
     """Set up two 1000 keV outward packets in a transparent shell.
 
     Both start at radius 1e14 cm. Packet 1 starts at 120000 s and packet 0
@@ -1108,7 +1108,7 @@ def transparent_two_step_evolution(
     grid = TransportTimeGrid(
         np.array([1.2e5, 1.2001e5, 1.5e5]), np.array([1.20005e5, 1.35e5])
     )
-    return HighEnergyEvolution(
+    return HighEnergyTransportSolver(
         HighEnergyState(
             packets,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -1122,7 +1122,7 @@ def transparent_two_step_evolution(
 
 @pytest.fixture
 def first_step_checkpoint(
-    transparent_two_step_evolution: HighEnergyEvolution,
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> Path:
@@ -1130,7 +1130,7 @@ def first_step_checkpoint(
 
     Parameters
     ----------
-    transparent_two_step_evolution : HighEnergyEvolution
+    transparent_two_step_transport_solver : HighEnergyTransportSolver
         Two-interval transport with one packet emitted per interval.
     monkeypatch : pytest.MonkeyPatch
         Temporarily stop the solve after the real checkpoint write.
@@ -1153,18 +1153,18 @@ def first_step_checkpoint(
     checkpoint = tmp_path / "boundary.npz"
     with monkeypatch.context() as patch:
         patch.setattr(
-            high_energy_evolution,
+            high_energy_transport_solver,
             "save_high_energy_packets",
             interrupt_after_save,
         )
         with pytest.raises(InterruptedError, match="Stopped after saving"):
-            transparent_two_step_evolution.solve(checkpoint)
+            transparent_two_step_transport_solver.solve(checkpoint)
     return checkpoint
 
 
 @pytest.mark.usefixtures("first_step_checkpoint")
 def test_high_energy_step_admits_packets_at_their_emission_interval(
-    transparent_two_step_evolution: HighEnergyEvolution,
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
 ) -> None:
     """Keep a future emission pending and carry the live early packet forward.
 
@@ -1178,19 +1178,19 @@ def test_high_energy_step_admits_packets_at_their_emission_interval(
     at that boundary and ESCAPED at the end. Compare counts and statuses
     exactly to detect early admission or premature termination.
     """
-    evolution = transparent_two_step_evolution
-    assert evolution.boundary_idx == 1
-    packets = evolution.transport_state.packet_collection
+    transport_solver = transparent_two_step_transport_solver
+    assert transport_solver.boundary_idx == 1
+    packets = transport_solver.transport_state.packet_collection
     np.testing.assert_array_equal(packets.rng_draw_counts, [0, 1])
     np.testing.assert_array_equal(packets.status, GXPacketStatus.IN_PROCESS)
     np.testing.assert_array_equal(
-        evolution.transport_state.estimators.energy_out, 0.0
+        transport_solver.transport_state.estimators.energy_out, 0.0
     )
     np.testing.assert_array_equal(
-        evolution.transport_state.packet_tracker.records[0], 0.0
+        transport_solver.transport_state.packet_tracker.records[0], 0.0
     )
 
-    solved = evolution.solve()
+    solved = transport_solver.solve()
     np.testing.assert_array_equal(
         solved.packet_collection.status, GXPacketStatus.ESCAPED
     )
@@ -1201,7 +1201,7 @@ def test_high_energy_step_admits_packets_at_their_emission_interval(
 
 
 def test_high_energy_escape_tally_uses_escape_interval(
-    transparent_two_step_evolution: HighEnergyEvolution,
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
 ) -> None:
     """Verify that escape tallies use the escape interval's duration.
 
@@ -1212,13 +1212,13 @@ def test_high_energy_escape_tally_uses_escape_interval(
     independently of the transport tally. Relative tolerance 1e-15 covers
     float64 division and addition. All other bins must equal zero.
     """
-    evolution = transparent_two_step_evolution
-    evolution.solve()
+    transport_solver = transparent_two_step_transport_solver
+    transport_solver.solve()
     expected = np.zeros((3, 2))
     # Two escaped packets, a 29990 s interval and a 1000 keV wide energy bin.
     expected[1, 1] = 2.0 / (29990.0 * 1000.0)
     np.testing.assert_allclose(
-        evolution.transport_state.estimators.energy_out_cosi,
+        transport_solver.transport_state.estimators.energy_out_cosi,
         expected,
         rtol=1e-15,  # Allow roundoff from dividing before reduction.
         atol=0.0,
@@ -1285,7 +1285,7 @@ def test_high_energy_census_preserves_consumed_random_draw(
 
 
 def test_high_energy_step_checkpoint_continuation_is_bitwise_identical(
-    transparent_two_step_evolution: HighEnergyEvolution,
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
     first_step_checkpoint: Path,
     set_seed_fixture: Callable[[int], None],
 ) -> None:
@@ -1299,30 +1299,35 @@ def test_high_energy_step_checkpoint_continuation_is_bitwise_identical(
     the packet escapes. Repeating the first draw (about 0.044) absorbs it.
     Compare the estimator arrays and packet records exactly after restarting.
     """
-    evolution = transparent_two_step_evolution
-    state = evolution.transport_state
+    transport_solver = transparent_two_step_transport_solver
+    state = transport_solver.transport_state
     opacity = state.opacity_state_numba
     opacity.mass_density[0, :] = [0.0, 1.2e-15]  # g/cm³
     state.opacity_state_numba = opacity._replace(grey_opacity=1.0)
-    evolution.solve()
-    expected_estimators = evolution.transport_state.estimators.copy()
-    expected_records = evolution.transport_state.packet_tracker.records.copy()
+    transport_solver.solve()
+    expected_estimators = transport_solver.transport_state.estimators.copy()
+    expected_records = (
+        transport_solver.transport_state.packet_tracker.records.copy()
+    )
     assert expected_records[1, 1] == GXPacketStatus.ESCAPED
     # Deliberately set a different ambient RNG position for the restarted step.
     set_seed_fixture(1963)
-    evolution.solve(first_step_checkpoint, resume=True)
-    assert evolution.boundary_idx == 2
+    transport_solver.solve(first_step_checkpoint, resume=True)
+    assert transport_solver.boundary_idx == 2
     for actual, expected in zip(
-        evolution.transport_state.estimators, expected_estimators, strict=True
+        transport_solver.transport_state.estimators,
+        expected_estimators,
+        strict=True,
     ):
         np.testing.assert_array_equal(actual, expected)
     np.testing.assert_array_equal(
-        evolution.transport_state.packet_tracker.records, expected_records
+        transport_solver.transport_state.packet_tracker.records,
+        expected_records,
     )
 
 
 def test_high_energy_checkpoint_rejects_changed_boundary(
-    transparent_two_step_evolution: HighEnergyEvolution,
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
     first_step_checkpoint: Path,
 ) -> None:
     """Reject a restart that changes the time of the saved boundary.
@@ -1333,14 +1338,14 @@ def test_high_energy_checkpoint_rejects_changed_boundary(
     Verification: Require a time mismatch error before advancing transport.
     The 10 s difference is exact.
     """
-    evolution = transparent_two_step_evolution
-    evolution.transport_state.time_grid.boundaries[1] = 120020.0
+    transport_solver = transparent_two_step_transport_solver
+    transport_solver.transport_state.time_grid.boundaries[1] = 120020.0
     with pytest.raises(ValueError, match=r"checkpoint.*time boundary"):
-        evolution.solve(first_step_checkpoint, resume=True)
+        transport_solver.solve(first_step_checkpoint, resume=True)
 
 
 def test_high_energy_checkpoint_records_terminal_status(
-    transparent_two_step_evolution: HighEnergyEvolution,
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
     tmp_path: Path,
 ) -> None:
     """Record the final packet status consistently in output and checkpoint.
@@ -1352,12 +1357,12 @@ def test_high_energy_checkpoint_records_terminal_status(
     arrays based on the known light-flight distance. The requested path has
     no suffix, and its archive must contain the second boundary's results.
     """
-    evolution = transparent_two_step_evolution
-    grid = evolution.transport_state.time_grid
+    transport_solver = transparent_two_step_transport_solver
+    grid = transport_solver.transport_state.time_grid
     grid.boundaries[-1] = 120020.0
     grid.effective_times[-1] = 120015.0
     checkpoint = tmp_path / "final"
-    transport_state = evolution.solve(checkpoint)
+    transport_state = transport_solver.solve(checkpoint)
     with np.load(checkpoint, allow_pickle=False) as archive:
         assert archive["boundary_idx"].item() == 2
         np.testing.assert_array_equal(archive["status"], GXPacketStatus.END)
@@ -1427,7 +1432,7 @@ def test_high_energy_step_rejects_invalid_tally_without_checkpoint(
     boundary index and checkpoint bytes before and after the attempt.
     """
     high_energy_estimators.total_energy[0, 0] = np.nan
-    evolution = HighEnergyEvolution(
+    transport_solver = HighEnergyTransportSolver(
         HighEnergyState(
             gamma_packet_collection,
             geometry_state_numba=high_energy_geometry.to_numba(),
@@ -1444,7 +1449,7 @@ def test_high_energy_step_rejects_invalid_tally_without_checkpoint(
     original = checkpoint.read_bytes()
 
     with pytest.raises(ValueError, match="Nonfinite high-energy tally"):
-        evolution.solve(checkpoint)
+        transport_solver.solve(checkpoint)
 
-    assert evolution.boundary_idx == 0
+    assert transport_solver.boundary_idx == 0
     assert checkpoint.read_bytes() == original
