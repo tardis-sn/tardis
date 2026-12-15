@@ -1,4 +1,4 @@
-"""Eventful zero-continuum limits of the current classic and IIP kernels."""
+"""Eventful zero-continuum limits of line-only and continuum transport."""
 
 import numpy as np
 import numpy.testing as npt
@@ -15,9 +15,6 @@ from tardis.opacities.continuum.continuum_state_numba import (
 )
 from tardis.opacities.opacities import FF_OPAC_CONST, K_B, H
 from tardis.opacities.opacity_state_numba import OpacityStateNumba
-from tardis.transport.montecarlo.configuration.base import (
-    MonteCarloConfiguration,
-)
 from tardis.transport.montecarlo.configuration.constants import SIGMA_THOMSON
 from tardis.transport.montecarlo.estimators.estimators_bulk import (
     init_estimators_bulk,
@@ -39,9 +36,6 @@ from tardis.transport.montecarlo.kernels.numba_transport_physics import (
     NumbaTransportPhysics,
 )
 from tardis.transport.montecarlo.macro_atom import MacroAtomTransitionType
-from tardis.transport.montecarlo.modes.iip.packet_propagation import (
-    packet_propagation as propagate_iip,
-)
 from tardis.transport.montecarlo.packets.radiative_packet import (
     PacketStatus,
     RPacket,
@@ -119,9 +113,6 @@ def zero_continuum_transport_batches() -> NDArray[np.float64]:
         np.ones(1, dtype=np.int64),
         continuum,
     )
-    configuration = MonteCarloConfiguration()
-    configuration.ENABLE_FULL_RELATIVITY = True
-    configuration.LINE_INTERACTION_TYPE = LineInteractionType.MACROATOM
 
     # Axis 0: classic off, IIP zero continuum, IIP finite free-free control.
     observables = np.zeros((3, BATCH_COUNT, len(OBSERVABLE_NAMES)))
@@ -156,34 +147,23 @@ def zero_continuum_transport_batches() -> NDArray[np.float64]:
                 )
                 tracker = TrackerFull(32, 2)
                 set_numba_seed(seed)
-                if mode_idx == 0:
-                    propagate_homologous_packet(
-                        packet,
-                        geometry,
-                        opacity,
-                        NumbaTransportPhysics(
-                            RelativityType.FULL,
-                            LineInteractionType.MACROATOM,
-                            True,
-                            False,
-                        ),
-                        bulk,
-                        line,
-                        continuous,
-                        tracker,
-                    )
-                else:
-                    propagate_iip(
-                        packet,
-                        geometry,
-                        time_explosion,
-                        opacity,
-                        bulk,
-                        line,
-                        continuous,
-                        tracker,
-                        configuration,
-                    )
+                # Mode 0 is line-only; modes 1 and 2 enable continuum
+                # processes with zero and finite free-free opacity.
+                propagate_homologous_packet(
+                    packet,
+                    geometry,
+                    opacity,
+                    NumbaTransportPhysics(
+                        RelativityType.FULL,
+                        LineInteractionType.MACROATOM,
+                        True,
+                        mode_idx != 0,
+                    ),
+                    bulk,
+                    line,
+                    continuous,
+                    tracker,
+                )
                 if packet.status == PacketStatus.EMITTED:
                     observables[mode_idx, batch_idx, 0] += packet.energy
                     observables[mode_idx, batch_idx, 1] += (
@@ -206,11 +186,12 @@ def test_zero_continuum_reduces_to_line_only_transport(
 ) -> None:
     """Verify the eventful zero-continuum limiting distribution (verification).
 
-    Claim: zero BF/FF opacity reduces FULL/MACROATOM IIP transport to classic
-    line/electron transport in distribution. Regime: homologous finite-velocity
-    ejecta, positive Thomson opacity, one reachable tau=2 line with exclusively
-    radiative deactivation into the same lower line in both representations.
-    Verification: the independent classic propagator supplies the limiting-case
+    Claim: zero BF/FF opacity reduces FULL/MACROATOM continuum (IIP) transport
+    to line-only (classic) line/electron transport in distribution. Regime:
+    homologous finite-velocity ejecta, positive Thomson opacity, one reachable
+    tau=2 line with exclusively radiative deactivation into the same lower line
+    in both representations. Verification: transport with continuum processes
+    disabled, which uses the line-only macro atom, supplies the limiting-case
     oracle; no packet states or event histories are compared across modes.
 
     Before sampling, fix B=32 independent batches of 128 packets and the five

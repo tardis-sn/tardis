@@ -18,8 +18,8 @@ from tardis.transport.montecarlo.configuration.base import (
 from tardis.transport.montecarlo.estimators.mc_rad_field_solver import (
     MCRadiationFieldPropertiesSolver,
 )
-from tardis.transport.montecarlo.modes.iip.montecarlo_transport import (
-    montecarlo_transport,
+from tardis.transport.montecarlo.kernels.configuration_enums import (
+    LineInteractionType,
 )
 from tardis.transport.montecarlo.montecarlo_transport_state import (
     MonteCarloTransportState,
@@ -33,6 +33,13 @@ from tardis.transport.montecarlo.packets.trackers.tracker_full_util import (
 from tardis.transport.montecarlo.packets.trackers.tracker_last_interaction_util import (
     generate_tracker_last_interaction_list,
     trackers_last_interaction_to_df,
+)
+from tardis.transport.montecarlo.physics import (
+    Kinematics,
+    LineInteraction,
+    Relativity,
+    TransportPhysics,
+    resolve_transport_kernel,
 )
 from tardis.transport.montecarlo.progress_bars import (
     refresh_packet_pbar,
@@ -92,6 +99,36 @@ class MCTransportSolverIIP(HDFWriterMixin):
         # set up logger based on config
         mc_tracker.DEBUG_MODE = debug_packets
         mc_tracker.BUFFER = logger_buffer
+
+    @property
+    def physics(self) -> TransportPhysics:
+        """
+        Transport physics for IIP mode.
+
+        Temporary until the solver receives explicit physics. IIP transport
+        always uses full relativity and continuum processes. The line
+        interaction is read from the Monte Carlo configuration, with the
+        legacy disable-line-scattering flag selecting no line interactions.
+
+        Returns
+        -------
+        TransportPhysics
+            Homologous, full-relativity transport selections with continuum.
+        """
+        configuration = self.montecarlo_configuration
+        if configuration.DISABLE_LINE_SCATTERING:
+            line_interaction = LineInteraction.NONE
+        else:
+            line_interaction = LineInteraction[
+                LineInteractionType(configuration.LINE_INTERACTION_TYPE).name
+            ]
+        return TransportPhysics(
+            Kinematics.HOMOLOGOUS,
+            Relativity.FULL,
+            line_interaction,
+            True,
+            True,
+        )
 
     def initialize_transport_state(
         self,
@@ -173,19 +210,21 @@ class MCTransportSolverIIP(HDFWriterMixin):
             reset_packet_pbar(number_of_rpackets)
 
         # IIP mode: returns 3 estimator objects (bulk, line, continuum)
+        resolved_kernel = resolve_transport_kernel(
+            self.physics, transport_state.geometry_state_numba
+        )
         (
             estimators_bulk,
             estimators_line,
             estimators_continuum,
-        ) = montecarlo_transport(
+        ) = resolved_kernel.driver(
             transport_state.packet_collection,
             transport_state.geometry_state_numba,
-            transport_state.time_explosion.cgs.value,
             transport_state.opacity_state_numba,
-            self.montecarlo_configuration,
-            transport_state.n_levels_bf_species_by_n_cells_tuple,
+            resolved_kernel.numba_physics,
             trackers_list,
-            show_progress_bars=show_progress_bars,
+            show_progress_bars,
+            resolved_kernel.packet_propagator,
         )
 
         # Attach estimators to transport state

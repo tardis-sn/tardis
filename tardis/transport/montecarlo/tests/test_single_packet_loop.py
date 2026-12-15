@@ -4,7 +4,6 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import tardis.transport.montecarlo.modes.iip.packet_propagation as iip_propagation
 from tardis import constants as const
 from tardis.conftest import sync_ndarray_assert_allclose
 from tardis.model.geometry.radial1d import NumbaRadial1DGeometry
@@ -507,7 +506,6 @@ def test_classic_packet_propagation_dispatch_numba_disabled(
     line_estimators,
     continuum_estimators,
     recording_tracker: _RecordingTracker,
-    montecarlo_configuration,
     first_interaction: InteractionType,
     expected_interaction: InteractionType,
     regression_data,
@@ -576,7 +574,6 @@ def test_iip_packet_propagation_dispatch_numba_disabled(
     line_estimators,
     continuum_estimators,
     recording_tracker: _RecordingTracker,
-    montecarlo_configuration,
     first_interaction: InteractionType,
     regression_data,
 ) -> None:
@@ -586,13 +583,11 @@ def test_iip_packet_propagation_dispatch_numba_disabled(
         (1.0e12, InteractionType.BOUNDARY, 1),
         (1.0e12, InteractionType.BOUNDARY, 1),
     ]
-    patch_common_classic_hooks(
-        iip_propagation, interactions, "trace_homologous_packet"
-    )
+    patch_common_classic_hooks(driver, interactions, "trace_homologous_packet")
     # Continuum handling has extra collaborators; patch them only enough to
     # make the dispatch branch observable.
     monkeypatch.setattr(
-        iip_propagation,
+        driver,
         "chi_continuum_calculator",
         lambda *args: (
             1.0,
@@ -603,22 +598,24 @@ def test_iip_packet_propagation_dispatch_numba_disabled(
         ),
     )
     monkeypatch.setattr(
-        iip_propagation, "update_estimators_bound_free", lambda *args: None
+        driver, "update_estimators_bound_free", lambda *args: None
     )
-    monkeypatch.setattr(
-        iip_propagation, "continuum_event", lambda *args, **kwargs: None
-    )
+    monkeypatch.setattr(driver, "continuum_event", lambda *args, **kwargs: None)
 
-    iip_propagation.packet_propagation(
+    driver.propagate_homologous_packet(
         parametrized_packet,
         homologous_radial_1d_geometry,
-        5.2e7,
         iip_opacity_state,
+        NumbaTransportPhysics(
+            RelativityType.FULL,
+            LineInteractionType.MACROATOM,
+            True,
+            True,
+        ),
         bulk_estimators,
         line_estimators,
         continuum_estimators,
         recording_tracker,
-        montecarlo_configuration,
     )
 
     assert parametrized_packet.status == PacketStatus.EMITTED

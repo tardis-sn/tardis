@@ -1,12 +1,6 @@
 """
-IIP Monte Carlo Transport Mode.
+IIP Monte Carlo transport mode.
 
-This module implements the Monte Carlo transport for Type IIP supernovae,
-with continuum processes and full relativistic corrections always enabled.
+The IIP solver transports packets with continuum processes and full
+relativistic corrections always enabled, through the shared transport driver.
 """
-
-from tardis.transport.montecarlo.modes.iip.montecarlo_transport import (
-    montecarlo_transport as montecarlo_transport,
-)
-
-__all__ = ["montecarlo_transport"]
