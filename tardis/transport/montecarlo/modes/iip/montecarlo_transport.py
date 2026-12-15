@@ -26,13 +26,13 @@ from tardis.transport.montecarlo.estimators.estimators_line import (
     create_estimators_line_list,
     init_estimators_line,
 )
-from tardis.transport.montecarlo.modes.iip.packet_propagation import (
-    packet_propagation,
-)
-from tardis.transport.montecarlo.modes.montecarlo_transport import (
+from tardis.transport.montecarlo.kernels.driver import (
     make_r_packet,
     set_packet_collection_output,
     update_packet_progress,
+)
+from tardis.transport.montecarlo.modes.iip.packet_propagation import (
+    packet_propagation,
 )
 from tardis.transport.montecarlo.packets.packet_collections import (
     PacketCollection,
