@@ -1,7 +1,10 @@
+from inspect import signature
+
 import numba as nb
 import numpy as np
 from numba import njit
 from numba.experimental import jitclass
+from numpy.typing import NDArray
 
 from tardis.transport.montecarlo import njit_dict_no_parallel
 from tardis.transport.montecarlo.packets.radiative_packet import InteractionType
@@ -384,3 +387,82 @@ def consolidate_vpacket_tracker(
 
         current_start_vpacket_tracker_idx = current_end_vpacket_tracker_idx
     return vpacket_tracker
+
+
+@jitclass
+class GXPacketCollection:
+    """Store high-energy packets in stable source order."""
+
+    location: nb.float64[:, :]  # type: ignore[misc]
+    direction: nb.float64[:, :]  # type: ignore[misc]
+    energy_rf: nb.float64[:]  # type: ignore[misc]
+    energy_cmf: nb.float64[:]  # type: ignore[misc]
+    nu_rf: nb.float64[:]  # type: ignore[misc]
+    nu_cmf: nb.float64[:]  # type: ignore[misc]
+    status: nb.int64[:]  # type: ignore[misc]
+    shell: nb.int64[:]  # type: ignore[misc]
+    time_start: nb.float64[:]  # type: ignore[misc]
+    time_index: nb.int64[:]  # type: ignore[misc]
+    source_isotopes: nb.types.UnicodeCharSeq(16)[:]  # type: ignore[misc]
+    packet_seeds: nb.int64[:]  # type: ignore[misc]
+    rng_draw_counts: nb.int64[:]  # type: ignore[misc]
+
+    def __init__(
+        self,
+        location: NDArray[np.float64],
+        direction: NDArray[np.float64],
+        energy_rf: NDArray[np.float64],
+        energy_cmf: NDArray[np.float64],
+        nu_rf: NDArray[np.float64],
+        nu_cmf: NDArray[np.float64],
+        status: NDArray[np.int64],
+        shell: NDArray[np.int64],
+        time_start: NDArray[np.float64],
+        time_index: NDArray[np.int64],
+        source_isotopes: NDArray[np.str_],
+        packet_seeds: NDArray[np.int64],
+        rng_draw_counts: NDArray[np.int64],
+    ) -> None:
+        """Store transport arrays, indexed by packet on the last axis.
+
+        Parameters
+        ----------
+        location, direction : numpy.ndarray
+            Cartesian positions in cm and unit directions, respectively.
+            Each array has shape (3, packet count).
+        energy_rf, energy_cmf : numpy.ndarray
+            Packet energies in the rest and comoving frames, in ergs.
+        nu_rf, nu_cmf : numpy.ndarray
+            Packet frequencies in the rest and comoving frames, in Hz.
+        status : numpy.ndarray
+            Integer values of `GXPacketStatus`.
+        shell : numpy.ndarray
+            Current shell index for each packet.
+        time_start : numpy.ndarray
+            Current lab-frame time in seconds for each packet.
+        time_index : numpy.ndarray
+            Zero-based emission interval for each packet.
+        source_isotopes : numpy.ndarray
+            Source isotope labels as Unicode strings of up to 16 characters.
+        packet_seeds : numpy.ndarray
+            Seed used to initialize each packet's random sequence.
+        rng_draw_counts : numpy.ndarray
+            Number of uniform draws consumed from each packet's sequence.
+        """
+        self.location = location
+        self.direction = direction
+        self.energy_rf = energy_rf
+        self.energy_cmf = energy_cmf
+        self.nu_rf = nu_rf
+        self.nu_cmf = nu_cmf
+        self.status = status
+        self.shell = shell
+        self.time_start = time_start
+        self.time_index = time_index
+        self.source_isotopes = source_isotopes
+        self.packet_seeds = packet_seeds
+        self.rng_draw_counts = rng_draw_counts
+
+
+# The constructor signature is preserved when Numba compiles the class.
+GX_PACKET_FIELDS = tuple(signature(GXPacketCollection.__init__).parameters)[1:]

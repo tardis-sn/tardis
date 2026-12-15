@@ -4,6 +4,7 @@ import astropy.constants as const
 import astropy.units as u
 import numpy as np
 import numpy.testing as npt
+import pandas as pd
 import pytest
 import radioactivedecay as rd
 
@@ -14,11 +15,11 @@ from tardis.energy_input.gamma_ray_channel import (
     create_isotope_dicts,
     time_evolve_cumulative_decay,
 )
-
-from tardis.energy_input.main_gamma_ray_loop import get_effective_time_array
 from tardis.energy_input.util import KEV2ERG
+from tardis.io.atom_data import AtomData
 from tardis.io.configuration import config_reader
 from tardis.model import SimulationState
+from tardis.transport.time_grid import TransportTimeGrid
 
 
 @pytest.fixture(scope="module")
@@ -314,16 +315,17 @@ def test_total_energy_production(gamma_ray_test_composition, atomic_dataset):
     npt.assert_allclose(actual, expected)
 
 
-def test_cumulative_decays(gamma_ray_test_composition, atomic_dataset):
-    """
-    Function to test that the total energy calculated from summing all the decays
-    from the entire time range of simulation is the same as decay energy from individual
-    time steps considering that after each time step the composition (mass fractions) changes.
-    Tested for Ni56, Cr48, Fe52.
-    Parameters
-    ----------
-    gamma_ray_simulation_state: Tardis simulation state
-    atomic_dataset: Tardis atomic-nuclear dataset
+def test_cumulative_decays(
+    gamma_ray_test_composition: tuple[pd.DataFrame, u.Quantity],
+    atomic_dataset: AtomData,
+) -> None:
+    """Verify that subdividing the time range preserves total decay energy.
+
+    Claim: Evolving isotope abundances across the time grid yields the same
+    integrated decay energy as evolving across the entire range at once.
+    Regime: Ni56, Cr48, and Fe52 over three linear intervals.
+    Verification: Compare the sum of the interval energies with a single
+    full-range decay calculation. The tolerance covers missing Mn-52m data.
     """
 
     time_start = 0.1 * u.d
@@ -339,7 +341,7 @@ def test_cumulative_decays(gamma_ray_test_composition, atomic_dataset):
     total_decays = calculate_total_decays(inventories_dict, time_delta)
     isotope_decay_df = create_isotope_decay_df(total_decays, gamma_ray_lines)
 
-    times, effective_times = get_effective_time_array(
+    time_grid = TransportTimeGrid.from_spacing(
         time_start.value, time_end.value, time_space, time_steps
     )
     # total decay energy in the entire time range
@@ -347,7 +349,10 @@ def test_cumulative_decays(gamma_ray_test_composition, atomic_dataset):
 
     # time evolve the decay energy
     evolve_decays_with_time = time_evolve_cumulative_decay(
-        raw_isotopic_mass_fraction, cell_masses, gamma_ray_lines, times
+        raw_isotopic_mass_fraction,
+        cell_masses,
+        gamma_ray_lines,
+        time_grid.boundaries,
     )
     expected = evolve_decays_with_time["decay_energy_erg"].sum()
 
