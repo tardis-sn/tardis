@@ -1,9 +1,12 @@
 from astropy import units as u
 
-from tardis.transport.montecarlo.packet_source.black_body_relativistic import BlackBodySimpleSourceRelativistic
+from tardis.transport.montecarlo.packet_source.black_body_relativistic import (
+    BlackBodySimpleSourceRelativistic,
+)
 from tardis.transport.montecarlo.packet_source.black_body import (
     BlackBodySimpleSource,
 )
+from tardis.transport.montecarlo.physics import Relativity
 
 
 def initialize_packet_source(packet_source, config, geometry):
@@ -46,7 +49,9 @@ def initialize_packet_source(packet_source, config, geometry):
     return packet_source
 
 
-def parse_packet_source_from_config(config, geometry, enable_legacy_mode):
+def parse_packet_source_from_config(
+    config, geometry, enable_legacy_mode, relativity=None
+):
     """
     Parse the packet source based on the given configuration and geometry.
 
@@ -56,13 +61,24 @@ def parse_packet_source_from_config(config, geometry, enable_legacy_mode):
         The configuration object containing the supernova and plasma settings.
     geometry : Geometry
         The geometry object containing the inner radius information.
+    enable_legacy_mode : bool
+        Flag indicating if legacy mode is enabled.
+    relativity : Relativity, optional
+        Relativistic treatment the packets are emitted for. If None, it is
+        read from ``config.montecarlo.enable_full_relativity``.
 
     Returns
     -------
     packet_source : BlackBodySimpleSource
         The packet source object based on the configuration and geometry.
     """
-    if config.montecarlo.enable_full_relativity:
+    if relativity is None:
+        relativity = (
+            Relativity.FULL
+            if config.montecarlo.enable_full_relativity
+            else Relativity.PARTIAL
+        )
+    if relativity is Relativity.FULL:
         packet_source = BlackBodySimpleSourceRelativistic(
             base_seed=config.montecarlo.seed,
             time_explosion=config.supernova.time_explosion,

@@ -4,6 +4,7 @@ from tardis.io.model.parse_packet_source_configuration import (
 )
 from tardis.model import SimulationState
 from tardis.transport.montecarlo.packet_source.base import BasePacketSource
+from tardis.transport.montecarlo.physics import Relativity
 
 
 def parse_simulation_state(
@@ -12,6 +13,7 @@ def parse_simulation_state(
     enable_legacy_mode: bool,
     kwargs: dict,
     atom_data,
+    relativity: Relativity | None = None,
 ) -> SimulationState:
     """Initialize the simulation state.
 
@@ -27,6 +29,9 @@ def parse_simulation_state(
         Additional keyword arguments.
     atom_data
         The atom data for the simulation.
+    relativity
+        Relativistic treatment for a configuration-built packet source. If
+        None, it is read from ``config.montecarlo.enable_full_relativity``.
 
     Returns
     -------
@@ -38,13 +43,16 @@ def parse_simulation_state(
     else:
         if hasattr(config, "csvy_model"):
             simulation_state = SimulationState.from_csvy(
-                config, legacy_mode_enabled=enable_legacy_mode
+                config,
+                legacy_mode_enabled=enable_legacy_mode,
+                relativity=relativity,
             )
         else:
             simulation_state = SimulationState.from_config(
                 config,
                 atom_data=atom_data,
                 legacy_mode_enabled=enable_legacy_mode,
+                relativity=relativity,
             )
         if packet_source is not None:
             simulation_state.packet_source = initialize_packet_source(

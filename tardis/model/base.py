@@ -25,6 +25,7 @@ from tardis.io.model.parse_radiation_field_configuration import (
     parse_radiation_field_state_from_config,
     parse_radiation_field_state_from_csvy,
 )
+from tardis.transport.montecarlo.physics import Relativity
 from tardis.util.base import is_valid_nuclide_or_elem
 
 logger = logging.getLogger(__name__)
@@ -277,6 +278,7 @@ class SimulationState(HDFWriterMixin):
         config: Configuration,
         atom_data: AtomData,
         legacy_mode_enabled: bool = False,
+        relativity: Relativity | None = None,
     ) -> SimulationState:
         """Create a new SimulationState instance from a Configuration object.
 
@@ -288,6 +290,9 @@ class SimulationState(HDFWriterMixin):
             Atom data.
         legacy_mode_enabled
             Flag indicating if legacy mode is enabled.
+        relativity
+            Relativistic treatment the packet source emits for. If None, it
+            is read from ``config.montecarlo.enable_full_relativity``.
 
         Returns
         -------
@@ -308,7 +313,7 @@ class SimulationState(HDFWriterMixin):
         )
 
         packet_source = parse_packet_source_from_config(
-            config, geometry, legacy_mode_enabled
+            config, geometry, legacy_mode_enabled, relativity
         )
 
         radiation_field_state = parse_radiation_field_state_from_config(
@@ -332,6 +337,7 @@ class SimulationState(HDFWriterMixin):
         cls,
         config: Configuration,
         legacy_mode_enabled: bool = False,
+        relativity: Relativity | None = None,
     ) -> SimulationState:
         """
         Create a new SimulationState instance from a Configuration object.
@@ -342,6 +348,9 @@ class SimulationState(HDFWriterMixin):
             Configuration object containing CSVY model path.
         legacy_mode_enabled : bool, optional
             Flag indicating if legacy mode is enabled, default is False.
+        relativity : Relativity, optional
+            Relativistic treatment the packet source emits for. If None, it
+            is read from ``config.montecarlo.enable_full_relativity``.
 
         Returns
         -------
@@ -421,7 +430,7 @@ class SimulationState(HDFWriterMixin):
         )
 
         packet_source = parse_packet_source_from_config(
-            config, geometry, legacy_mode_enabled
+            config, geometry, legacy_mode_enabled, relativity
         )
 
         radiation_field_state = parse_radiation_field_state_from_csvy(
