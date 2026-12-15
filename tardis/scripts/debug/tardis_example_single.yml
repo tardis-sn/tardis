@@ -20,10 +20,8 @@ montecarlo:
       damping_constant: 1.0
     threshold: 0.05
     type: damped
-  debug_packets: true
   iterations: 2
   last_no_of_packets: 1000000.0
-  logger_buffer: 1
   no_of_packets: 40000.0
   no_of_virtual_packets: 0
   nthreads: 6
