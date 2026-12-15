@@ -152,10 +152,12 @@ class OpacityState:
         ----------
         macro_atom_state : tardis.opacities.macro_atom.macroatom_state.MacroAtomState or None
             Macro-atom transition data. It is required unless
-            ``line_interaction_type`` is ``"scatter"``. Normalized deactivation
-            probabilities take precedence when available.
+            ``line_interaction_type`` is ``"scatter"`` or ``"none"``.
+            Normalized deactivation probabilities take precedence when
+            available.
         line_interaction_type : str
-            Configured line-interaction mode.
+            Line-interaction mode. ``"scatter"`` and ``"none"`` use no
+            macro-atom data.
         continuum_state : tardis.opacities.continuum.continuum_state.ContinuumOpacityState, optional
             Continuum data for transport with continuum processes. When
             omitted, the result carries an empty continuum.
@@ -165,7 +167,7 @@ class OpacityState:
         tardis.opacities.opacity_state_numba.OpacityStateNumba
             Array-backed opacity and interaction data used by transport.
         """
-        if line_interaction_type == "scatter":
+        if line_interaction_type in ("scatter", "none"):
             # to adhere to data types, we must have an array of minimum size 1
             array_size = 1
             transition_probabilities = np.zeros(

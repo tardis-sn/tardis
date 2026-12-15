@@ -1,16 +1,7 @@
-"""Explicit host physics selections and the scalar compiled representation."""
+"""Explicit host physics selections and their capability validation."""
 
 from dataclasses import dataclass
 from enum import StrEnum
-
-import numba as nb
-from numba.core.registry import CPUDispatcher
-from numba.experimental import jitclass
-
-from tardis.transport.montecarlo.kernels.configuration_enums import (
-    LineInteractionType,
-    RelativityType,
-)
 
 
 class Kinematics(StrEnum):
@@ -34,47 +25,6 @@ class LineInteraction(StrEnum):
     SCATTER = "scatter"
     DOWNBRANCH = "downbranch"
     MACROATOM = "macroatom"
-
-
-@jitclass(
-    [
-        ("relativity", nb.typeof(RelativityType.PARTIAL)),
-        ("line_interaction", nb.typeof(LineInteractionType.SCATTER)),
-        ("electron_scattering_enabled", nb.boolean),
-        ("continuum_processes_enabled", nb.boolean),
-    ]
-)
-class NumbaTransportPhysics:
-    """Store the four scalar selections consumed by compiled transport.
-
-    Parameters
-    ----------
-    relativity : RelativityType
-        Compiled relativity selection.
-    line_interaction : LineInteractionType
-        Compiled line-interaction selection.
-    electron_scattering_enabled : bool
-        Whether electron scattering contributes opacity and events.
-    continuum_processes_enabled : bool
-        Whether continuum processes contribute opacity and events.
-
-    Notes
-    -----
-    Kinematics is represented by the selected packet propagator, not a scalar.
-    Numba lowers each enum field to an integer scalar while retaining its type.
-    """
-
-    def __init__(
-        self,
-        relativity: RelativityType,
-        line_interaction: LineInteractionType,
-        electron_scattering_enabled: bool,
-        continuum_processes_enabled: bool,
-    ) -> None:
-        self.relativity = relativity
-        self.line_interaction = line_interaction
-        self.electron_scattering_enabled = electron_scattering_enabled
-        self.continuum_processes_enabled = continuum_processes_enabled
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,22 +115,3 @@ def validate_transport_physics(physics: TransportPhysics) -> None:
             "continuum; continuum requires homologous full-relativity "
             "macroatom transport."
         )
-
-
-@dataclass(frozen=True, slots=True)
-class ResolvedTransportKernel:
-    """Bundle selected compiled dispatchers and physics on the host only.
-
-    Parameters
-    ----------
-    driver : numba.core.registry.CPUDispatcher
-        Compiled real-packet transport driver.
-    packet_propagator : numba.core.registry.CPUDispatcher
-        Compiled propagator selected for the explicit kinematics.
-    numba_physics : NumbaTransportPhysics
-        Four scalar physics fields passed to compiled transport.
-    """
-
-    driver: CPUDispatcher
-    packet_propagator: CPUDispatcher
-    numba_physics: NumbaTransportPhysics

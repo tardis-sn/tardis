@@ -33,20 +33,16 @@ from tardis.transport.montecarlo.estimators.estimators_bulk import (
 from tardis.transport.montecarlo.estimators.estimators_line import (
     EstimatorsLine,
 )
-from tardis.transport.montecarlo.modes.homologous_rad_packet_transport import (
-    trace_packet as trace_homologous,
-)
-from tardis.transport.montecarlo.modes.nonhomologous.interaction_event_callers import (
-    line_scatter_event as nonhomologous_line_scatter_event,
-)
-from tardis.transport.montecarlo.modes.nonhomologous.interaction_events import (
+from tardis.transport.montecarlo.kernels.configuration_enums import (
     LineInteractionType,
 )
-from tardis.transport.montecarlo.modes.nonhomologous.interaction_events import (
-    line_emission as nonhomologous_line_emission,
+from tardis.transport.montecarlo.kernels.kinematics import (
+    trace_homologous_packet as trace_homologous,
 )
-from tardis.transport.montecarlo.modes.nonhomologous.interaction_events import (
-    thomson_scatter as nonhomologous_thomson_scatter,
+from tardis.transport.montecarlo.kernels.processes import (
+    line_emission,
+    line_scatter_event,
+    thomson_scatter,
 )
 from tardis.transport.montecarlo.modes.nonhomologous.opacity_solver import (
     OpacitySolver as NonhomologousOpacitySolver,
@@ -863,10 +859,11 @@ def test_nonhomologous_frequency_changing_emission_starts_new_line_history(
     first_deposition = line_estimators.energy_deposition_line_rate[1, 0]
 
     move_r_packet(packet, first_distance, geometry, bulk_estimators, False)
-    nonhomologous_line_emission(
+    line_emission(
         packet,
         0,
         geometry,
+        0.0,  # time since explosion, unused without full relativity
         classic_opacity_state,
         False,
     )
@@ -1000,8 +997,8 @@ def test_nonhomologous_emission_processes_eligible_blend_at_zero_distance(
     blend_opacity_state.sobolev_optical_depth_coefficient[:] = 2.0 * abs(
         gradient
     )
-    nonhomologous_line_emission(
-        blend_packet, 1, blend_geometry, blend_opacity_state, False
+    line_emission(
+        blend_packet, 1, blend_geometry, 0.0, blend_opacity_state, False
     )
     eligible_line_id = 1 + blend_line_id_step
     expected_energy = (
@@ -1279,8 +1276,8 @@ def test_equal_frequency_different_line_emission_restarts_blend_search(
     move_r_packet(
         blend_packet, distance, blend_geometry, bulk_estimators, False
     )
-    nonhomologous_line_emission(
-        blend_packet, 0, blend_geometry, blend_opacity_state, False
+    line_emission(
+        blend_packet, 0, blend_geometry, 0.0, blend_opacity_state, False
     )
     before_deposition = blend_estimators.energy_deposition_line_rate[
         :, 0
@@ -1583,8 +1580,9 @@ def test_nonhomologous_move_packet_across_shell_boundary_increment(
 
 
 def test_nonhomologous_thomson_scatter(
-    packet, verysimple_numba_active_radial_1d_geometry
-):
+    packet: RPacket,
+    verysimple_numba_active_radial_1d_geometry: NumbaRadial1DGeometry,
+) -> None:
     """
     Analogous to
     tardis/transport/montecarlo/tests/test_interaction.py@test_thomson_scatter
@@ -1593,8 +1591,8 @@ def test_nonhomologous_thomson_scatter(
     init_nu = packet.nu
     init_energy = packet.energy
 
-    nonhomologous_thomson_scatter(
-        packet, verysimple_numba_active_radial_1d_geometry, False
+    thomson_scatter(
+        packet, verysimple_numba_active_radial_1d_geometry, 0.0, False
     )
 
     assert np.abs(packet.mu - init_mu) > 1e-7
@@ -1611,12 +1609,12 @@ def test_nonhomologous_thomson_scatter(
     ],
 )
 def test_nonhomologous_line_scatter(
-    line_interaction_type,
-    packet,
-    verysimple_time_explosion,
-    verysimple_opacity_state,
-    verysimple_numba_active_radial_1d_geometry,
-):
+    line_interaction_type: LineInteractionType,
+    packet: RPacket,
+    verysimple_time_explosion: float,
+    verysimple_opacity_state: OpacityStateNumba,
+    verysimple_numba_active_radial_1d_geometry: NumbaRadial1DGeometry,
+) -> None:
     """
     Analogous to
     tardis/transport/montecarlo/tests/test_interaction.py@test_line_scatter
@@ -1629,11 +1627,13 @@ def test_nonhomologous_line_scatter(
         verysimple_opacity_state, verysimple_time_explosion, full_relativity
     )
 
-    nonhomologous_line_scatter_event(
+    line_scatter_event(
         packet,
         verysimple_numba_active_radial_1d_geometry,
+        0.0,
         line_interaction_type,
         verysimple_opacity_state,
+        continuum_processes_enabled=False,
         enable_full_relativity=False,
     )
 
@@ -1673,13 +1673,13 @@ def test_nonhomologous_line_scatter(
     ],
 )
 def test_nonhomologous_line_emission(
-    packet,
-    verysimple_time_explosion,
-    verysimple_opacity_state,
-    verysimple_numba_active_radial_1d_geometry,
-    test_packet,
-    expected,
-):
+    packet: RPacket,
+    verysimple_time_explosion: float,
+    verysimple_opacity_state: OpacityStateNumba,
+    verysimple_numba_active_radial_1d_geometry: NumbaRadial1DGeometry,
+    test_packet: dict[str, float],
+    expected: dict[str, float],
+) -> None:
     """
     Analogous to
     tardis/transport/montecarlo/tests/test_interaction.py@test_line_emission
@@ -1692,10 +1692,11 @@ def test_nonhomologous_line_emission(
         verysimple_opacity_state, verysimple_time_explosion, full_relativity
     )
 
-    nonhomologous_line_emission(
+    line_emission(
         packet,
         emission_line_id,
         verysimple_numba_active_radial_1d_geometry,
+        0.0,
         verysimple_opacity_state,
         full_relativity,
     )

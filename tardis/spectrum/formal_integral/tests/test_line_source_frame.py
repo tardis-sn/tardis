@@ -9,6 +9,9 @@ from numpy.typing import NDArray
 
 from tardis import constants as c
 from tardis.model.geometry.radial1d_homologous import HomologousRadial1DGeometry
+from tardis.opacities.continuum.continuum_state_numba import (
+    create_empty_continuum_state_numba,
+)
 from tardis.opacities.opacity_state_numba import OpacityStateNumba
 from tardis.spectrum.formal_integral.formal_integral_cuda import (
     cuda_formal_integral,
@@ -113,6 +116,7 @@ def test_numba_transforms_thin_line_emission(
         unused_indices,
         unused_indices,
         unused_indices,
+        create_empty_continuum_state_numba(1),
     )
     _, intensities = numba_formal_integral(
         geometry,

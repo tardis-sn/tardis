@@ -432,7 +432,6 @@ class SimpleTARDISWorkflow:
             self.simulation_state,
             opacity_state,
             macro_atom_state,
-            self.plasma_solver,
             no_of_real_packets,
             iteration=self.completed_iterations,
         )

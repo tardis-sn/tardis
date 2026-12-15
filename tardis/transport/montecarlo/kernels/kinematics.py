@@ -1,4 +1,4 @@
-"""Shared homologous-mode radiative packet tracing."""
+"""Compiled packet kinematics: frame initialization and packet tracing."""
 
 import numpy as np
 from numba import njit
@@ -7,12 +7,18 @@ from tardis.model.geometry.radial1d_homologous import (
     NumbaHomologousRadial1DGeometry,
 )
 from tardis.opacities.opacity_state_numba import OpacityStateNumba
-from tardis.transport.frame_transformations import get_doppler_factor
+from tardis.transport.frame_transformations import (
+    get_doppler_factor,
+    get_inverse_doppler_factor,
+)
 from tardis.transport.geometry.calculate_distances import (
     calculate_distance_boundary,
     calculate_distance_line,
 )
 from tardis.transport.montecarlo import njit_dict_no_parallel
+from tardis.transport.montecarlo.configuration.constants import (
+    C_SPEED_OF_LIGHT,
+)
 from tardis.transport.montecarlo.estimators.estimators_line import (
     EstimatorsLine,
 )
@@ -25,8 +31,44 @@ from tardis.transport.montecarlo.packets.radiative_packet import (
 )
 
 
+@njit
+def initialize_homologous_packet_frame(
+    r_packet: RPacket, time_explosion: float, enable_full_relativity: bool
+) -> None:
+    """
+    Transform a newly emitted homologous packet from the comoving to the lab frame.
+
+    The packet source samples frequency, energy and direction in the comoving
+    frame of the inner boundary. The inverse Doppler factor at the local
+    homologous velocity ``r / time_explosion`` converts frequency and energy to
+    the lab frame. With full relativity, the direction cosine is also
+    aberrated with ``beta = v / c``.
+
+    Parameters
+    ----------
+    r_packet : RPacket
+        Packet whose ``nu``, ``energy`` and, with full relativity, ``mu`` are
+        updated in place.
+    time_explosion : float
+        Time since explosion in seconds.
+    enable_full_relativity : bool
+        Whether to use the full relativistic Doppler factor and aberration.
+    """
+    velocity = r_packet.r / time_explosion
+    inverse_doppler_factor = get_inverse_doppler_factor(
+        velocity,
+        r_packet.mu,
+        enable_full_relativity,
+    )
+    r_packet.nu *= inverse_doppler_factor
+    r_packet.energy *= inverse_doppler_factor
+    if enable_full_relativity:
+        beta = velocity / C_SPEED_OF_LIGHT
+        r_packet.mu = (r_packet.mu + beta) / (1 + beta * r_packet.mu)
+
+
 @njit(**njit_dict_no_parallel)
-def trace_packet(
+def trace_homologous_packet(
     r_packet: RPacket,
     numba_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
     time_explosion: float,
@@ -49,7 +91,7 @@ def trace_packet(
         Radial 1D geometry of the model.
     time_explosion : float
         Time since explosion in seconds.
-        opacity_state: OpacityStateNumba
+    opacity_state : OpacityStateNumba
         Opacity state containing line frequencies and Sobolev optical depths.
     estimators_line : EstimatorsLine
         Line-level radiation field estimators.

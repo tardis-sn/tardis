@@ -5,7 +5,7 @@ from numba import boolean, int64
 from numba.experimental import jitclass
 
 from tardis.transport.montecarlo.configuration import montecarlo_globals
-from tardis.transport.montecarlo.interaction_events import (
+from tardis.transport.montecarlo.kernels.configuration_enums import (
     LineInteractionType,
 )
 

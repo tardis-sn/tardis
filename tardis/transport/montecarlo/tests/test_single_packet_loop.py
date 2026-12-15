@@ -4,7 +4,6 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import tardis.transport.montecarlo.modes.iip.packet_propagation as iip_propagation
 from tardis import constants as const
 from tardis.conftest import sync_ndarray_assert_allclose
 from tardis.model.geometry.radial1d import NumbaRadial1DGeometry
@@ -20,17 +19,22 @@ from tardis.transport.montecarlo.configuration.constants import SIGMA_THOMSON
 from tardis.transport.montecarlo.estimators.estimators_bulk import (
     EstimatorsBulk,
 )
+from tardis.transport.montecarlo.estimators.estimators_continuum import (
+    EstimatorsContinuum,
+)
 from tardis.transport.montecarlo.estimators.estimators_line import (
     EstimatorsLine,
 )
-from tardis.transport.montecarlo.modes.classic import (
-    packet_propagation as classic_propagation,
+from tardis.transport.montecarlo.kernels import driver, processes
+from tardis.transport.montecarlo.kernels.configuration_enums import (
+    LineInteractionType,
+    RelativityType,
 )
-from tardis.transport.montecarlo.modes.classic.packet_propagation import (
-    packet_propagation,
+from tardis.transport.montecarlo.kernels.driver import (
+    propagate_homologous_packet,
 )
-from tardis.transport.montecarlo.modes.nonhomologous import (
-    interaction_event_callers as nonhomologous_callers,
+from tardis.transport.montecarlo.kernels.numba_transport_physics import (
+    NumbaTransportPhysics,
 )
 from tardis.transport.montecarlo.modes.nonhomologous import (
     packet_propagation as nonhomologous_propagation,
@@ -42,6 +46,13 @@ from tardis.transport.montecarlo.packets.radiative_packet import (
 from tardis.transport.montecarlo.packets.trackers.tracker_full import (
     TrackerFull,
 )
+from tardis.transport.montecarlo.physics import (
+    Kinematics,
+    LineInteraction,
+    Relativity,
+    TransportPhysics,
+)
+from tardis.transport.montecarlo.resolver import resolve_transport_kernel
 
 RTOL = 1.0e-12
 C_CGS = const.c.cgs.value
@@ -57,6 +68,7 @@ def test_transparent_ejecta_escapes_at_geometric_boundary(
     classic_opacity_state: OpacityStateNumba,
     bulk_estimators: EstimatorsBulk,
     line_estimators: EstimatorsLine,
+    continuum_estimators: EstimatorsContinuum,
     montecarlo_configuration: MonteCarloConfiguration,
     set_seed_fixture: Callable[[int], None],
 ) -> None:
@@ -75,7 +87,6 @@ def test_transparent_ejecta_escapes_at_geometric_boundary(
     geometry = homologous_radial_1d_geometry
     time_explosion = geometry.time_explosion
     full = mode == "homologous_full"
-    propagate = classic_propagation.packet_propagation
     if mode == "nonhomologous_partial":
         geometry = NumbaRadial1DGeometry(
             geometry.r_inner,
@@ -83,7 +94,6 @@ def test_transparent_ejecta_escapes_at_geometric_boundary(
             np.array([1.0e8, 2.0e8]),
             np.array([2.0e8, 3.0e8]),
         )
-        propagate = nonhomologous_propagation.packet_propagation
     montecarlo_configuration.ENABLE_FULL_RELATIVITY = full
     classic_opacity_state.electron_density[:] = 0.0
     classic_opacity_state.tau_sobolev[:] = 0.0
@@ -129,16 +139,33 @@ def test_transparent_ejecta_escapes_at_geometric_boundary(
     expected_frequency = expected_intensity * lab_frequency * dopplers
     tracker = TrackerFull(8, 2)
     set_seed_fixture(1963)
-    propagate(
-        packet,
-        geometry,
-        time_explosion,
-        classic_opacity_state,
-        bulk_estimators,
-        line_estimators,
-        tracker,
-        montecarlo_configuration,
-    )
+    if mode == "nonhomologous_partial":
+        nonhomologous_propagation.packet_propagation(
+            packet,
+            geometry,
+            time_explosion,
+            classic_opacity_state,
+            bulk_estimators,
+            line_estimators,
+            tracker,
+            montecarlo_configuration,
+        )
+    else:
+        propagate_homologous_packet(
+            packet,
+            geometry,
+            classic_opacity_state,
+            NumbaTransportPhysics(
+                RelativityType.FULL if full else RelativityType.PARTIAL,
+                LineInteractionType.SCATTER,
+                True,
+                False,
+            ),
+            bulk_estimators,
+            line_estimators,
+            continuum_estimators,
+            tracker,
+        )
     tracker.finalize()
 
     npt.assert_allclose(packet.r, geometry.r_outer[-1], rtol=RTOL, atol=0)
@@ -180,6 +207,7 @@ def test_isolated_line_obeys_zero_and_opaque_limits(
     classic_opacity_state: OpacityStateNumba,
     bulk_estimators: EstimatorsBulk,
     line_estimators: EstimatorsLine,
+    continuum_estimators: EstimatorsContinuum,
     montecarlo_configuration: MonteCarloConfiguration,
     set_seed_fixture: Callable[[int], None],
 ) -> None:
@@ -193,7 +221,6 @@ def test_isolated_line_obeys_zero_and_opaque_limits(
     """
     geometry = homologous_radial_1d_geometry
     time_explosion = geometry.time_explosion
-    propagate = classic_propagation.packet_propagation
     if mode == "nonhomologous_partial":
         geometry = NumbaRadial1DGeometry(
             geometry.r_inner,
@@ -201,8 +228,8 @@ def test_isolated_line_obeys_zero_and_opaque_limits(
             geometry.v_inner,
             geometry.v_outer,
         )
-        propagate = nonhomologous_propagation.packet_propagation
-    montecarlo_configuration.ENABLE_FULL_RELATIVITY = mode == "homologous_full"
+    full = mode == "homologous_full"
+    montecarlo_configuration.ENABLE_FULL_RELATIVITY = full
     opacity = classic_opacity_state
     opacity.electron_density[:] = 0.0
     opacity.line_list_nu[:] = [3.9999e14, 1.0e9]
@@ -210,16 +237,33 @@ def test_isolated_line_obeys_zero_and_opaque_limits(
     opacity.tau_sobolev[0, :] = tau
     tracker = TrackerFull(16, 2)
     set_seed_fixture(1963)
-    propagate(
-        parametrized_packet,
-        geometry,
-        time_explosion,
-        opacity,
-        bulk_estimators,
-        line_estimators,
-        tracker,
-        montecarlo_configuration,
-    )
+    if mode == "nonhomologous_partial":
+        nonhomologous_propagation.packet_propagation(
+            parametrized_packet,
+            geometry,
+            time_explosion,
+            opacity,
+            bulk_estimators,
+            line_estimators,
+            tracker,
+            montecarlo_configuration,
+        )
+    else:
+        propagate_homologous_packet(
+            parametrized_packet,
+            geometry,
+            opacity,
+            NumbaTransportPhysics(
+                RelativityType.FULL if full else RelativityType.PARTIAL,
+                LineInteractionType.SCATTER,
+                True,
+                False,
+            ),
+            bulk_estimators,
+            line_estimators,
+            continuum_estimators,
+            tracker,
+        )
     tracker.finalize()
 
     line_events = tracker.interaction_type == InteractionType.LINE
@@ -238,6 +282,7 @@ def test_electron_opaque_limit_selects_thomson_scattering(
     classic_opacity_state: OpacityStateNumba,
     bulk_estimators: EstimatorsBulk,
     line_estimators: EstimatorsLine,
+    continuum_estimators: EstimatorsContinuum,
     montecarlo_configuration: MonteCarloConfiguration,
     set_seed_fixture: Callable[[int], None],
 ) -> None:
@@ -252,7 +297,6 @@ def test_electron_opaque_limit_selects_thomson_scattering(
     """
     geometry = homologous_radial_1d_geometry
     time_explosion = geometry.time_explosion
-    propagate = classic_propagation.packet_propagation
     if mode == "nonhomologous_partial":
         geometry = NumbaRadial1DGeometry(
             geometry.r_inner,
@@ -260,7 +304,6 @@ def test_electron_opaque_limit_selects_thomson_scattering(
             geometry.v_inner,
             geometry.v_outer,
         )
-        propagate = nonhomologous_propagation.packet_propagation
     full = mode == "homologous_full"
     montecarlo_configuration.ENABLE_FULL_RELATIVITY = full
     packet = parametrized_packet
@@ -287,22 +330,147 @@ def test_electron_opaque_limit_selects_thomson_scattering(
     )
     tracker = TrackerFull(64, 2)
     set_seed_fixture(seed)
-    propagate(
-        packet,
-        geometry,
-        time_explosion,
-        opacity,
-        bulk_estimators,
-        line_estimators,
-        tracker,
-        montecarlo_configuration,
-    )
+    if mode == "nonhomologous_partial":
+        nonhomologous_propagation.packet_propagation(
+            packet,
+            geometry,
+            time_explosion,
+            opacity,
+            bulk_estimators,
+            line_estimators,
+            tracker,
+            montecarlo_configuration,
+        )
+    else:
+        propagate_homologous_packet(
+            packet,
+            geometry,
+            opacity,
+            NumbaTransportPhysics(
+                RelativityType.FULL if full else RelativityType.PARTIAL,
+                LineInteractionType.SCATTER,
+                True,
+                False,
+            ),
+            bulk_estimators,
+            line_estimators,
+            continuum_estimators,
+            tracker,
+        )
     tracker.finalize()
     assert tracker.interaction_type[1] == InteractionType.ESCATTERING
     npt.assert_allclose(tracker.radius[1], expected_radius, rtol=RTOL, atol=0)
     assert not np.any(tracker.interaction_type == InteractionType.LINE)
     npt.assert_array_equal(line_estimators.mean_intensity_blueward, 0.0)
     npt.assert_array_equal(line_estimators.energy_deposition_line_rate, 0.0)
+
+
+@pytest.mark.parametrize("relativity", [Relativity.PARTIAL, Relativity.FULL])
+def test_disabled_lines_ignore_an_opaque_line(
+    relativity: Relativity,
+    parametrized_packet: RPacket,
+    homologous_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
+    classic_opacity_state: OpacityStateNumba,
+    bulk_estimators: EstimatorsBulk,
+    line_estimators: EstimatorsLine,
+    continuum_estimators: EstimatorsContinuum,
+    set_seed_fixture: Callable[[int], None],
+) -> None:
+    """Claim: with line interactions disabled, a tau=100 line never absorbs.
+
+    Regime: homologous electron-free ejecta with the reachable line of
+    test_isolated_line_obeys_zero_and_opaque_limits, transported through the
+    resolved kernel. Verification: zero line events and an escaping packet,
+    where SCATTER absorbs with probability 1 - 4e-44; exact counts need no
+    tolerance.
+    """
+    geometry = homologous_radial_1d_geometry
+    opacity = classic_opacity_state
+    opacity.electron_density[:] = 0.0
+    opacity.line_list_nu[:] = [3.9999e14, 1.0e9]
+    opacity.tau_sobolev[:] = 0.0
+    opacity.tau_sobolev[0, :] = 100.0
+    resolved = resolve_transport_kernel(
+        TransportPhysics(
+            Kinematics.HOMOLOGOUS, relativity, LineInteraction.NONE, True, False
+        ),
+        geometry,
+    )
+    tracker = TrackerFull(16, 2)
+    set_seed_fixture(1963)
+    resolved.packet_propagator(
+        parametrized_packet,
+        geometry,
+        opacity,
+        resolved.numba_physics,
+        bulk_estimators,
+        line_estimators,
+        continuum_estimators,
+        tracker,
+    )
+    tracker.finalize()
+
+    assert (
+        np.count_nonzero(tracker.interaction_type == InteractionType.LINE) == 0
+    )
+    assert parametrized_packet.status == PacketStatus.EMITTED
+
+
+@pytest.mark.parametrize("relativity", [Relativity.PARTIAL, Relativity.FULL])
+def test_disabled_electron_scattering_ignores_electron_opacity(
+    relativity: Relativity,
+    parametrized_packet: RPacket,
+    homologous_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
+    classic_opacity_state: OpacityStateNumba,
+    bulk_estimators: EstimatorsBulk,
+    line_estimators: EstimatorsLine,
+    continuum_estimators: EstimatorsContinuum,
+    set_seed_fixture: Callable[[int], None],
+) -> None:
+    """Claim: with electron scattering disabled, electron-opaque ejecta are transparent.
+
+    Regime: homologous ejecta with zero line tau and lines blueward of the
+    sweep; the electron density gives the first shell an electron optical
+    depth of about 100 across its 1e14 cm width. Verification: no Thomson
+    events and an escaping packet, where enabled scattering would scatter with
+    probability 1 - exp(-100); exact counts need no tolerance.
+    """
+    geometry = homologous_radial_1d_geometry
+    opacity = classic_opacity_state
+    opacity.electron_density[:] = 100.0 / (1.0e14 * SIGMA_THOMSON)
+    opacity.tau_sobolev[:] = 0.0
+    opacity.line_list_nu[:] = [1.0e16, 9.0e15]
+    resolved = resolve_transport_kernel(
+        TransportPhysics(
+            Kinematics.HOMOLOGOUS,
+            relativity,
+            LineInteraction.SCATTER,
+            False,
+            False,
+        ),
+        geometry,
+    )
+    tracker = TrackerFull(16, 2)
+    set_seed_fixture(1963)
+    resolved.packet_propagator(
+        parametrized_packet,
+        geometry,
+        opacity,
+        resolved.numba_physics,
+        bulk_estimators,
+        line_estimators,
+        continuum_estimators,
+        tracker,
+    )
+    tracker.finalize()
+
+    assert (
+        np.count_nonzero(
+            tracker.interaction_type == InteractionType.ESCATTERING
+        )
+        == 0
+    )
+    assert parametrized_packet.status == PacketStatus.EMITTED
 
 
 class _RecordingTracker:
@@ -361,9 +529,11 @@ class _CommonPacketPropagationPatcher:
         r_packet.next_line_id = 1
         r_packet.prev_line_id = -1
 
-    def __call__(self, module, interactions) -> None:
+    def __call__(
+        self, module, interactions, trace_name: str = "trace_packet"
+    ) -> None:
         self.interaction_queue = list(interactions)
-        self.monkeypatch.setattr(module, "trace_packet", self.trace_packet)
+        self.monkeypatch.setattr(module, trace_name, self.trace_packet)
         self.monkeypatch.setattr(
             module, "trace_vpacket_volley", lambda *args: None, raising=False
         )
@@ -416,14 +586,14 @@ def scatter_packet_loop(
     recording_tracker.max_line_events = 1
     montecarlo_configuration.LINE_INTERACTION_TYPE = 0
     montecarlo_configuration.DISABLE_LINE_SCATTERING = False
-    monkeypatch.setattr(nonhomologous_callers, "get_random_mu", lambda: 1.0)
+    monkeypatch.setattr(processes, "get_random_mu", lambda: 1.0)
     monkeypatch.setattr(
         nonhomologous_propagation,
         "line_scatter_event",
         getattr(
-            nonhomologous_callers.line_scatter_event,
+            processes.line_scatter_event,
             "py_func",
-            nonhomologous_callers.line_scatter_event,
+            processes.line_scatter_event,
         ),
     )
     return getattr(
@@ -449,8 +619,8 @@ def test_classic_packet_propagation_dispatch_numba_disabled(
     classic_opacity_state,
     bulk_estimators,
     line_estimators,
+    continuum_estimators,
     recording_tracker: _RecordingTracker,
-    montecarlo_configuration,
     first_interaction: InteractionType,
     expected_interaction: InteractionType,
     regression_data,
@@ -461,17 +631,22 @@ def test_classic_packet_propagation_dispatch_numba_disabled(
     if first_interaction != InteractionType.BOUNDARY:
         interactions.append((1.0e12, InteractionType.BOUNDARY, 1))
     interactions.append((1.0e12, InteractionType.BOUNDARY, 1))
-    patch_common_classic_hooks(classic_propagation, interactions)
+    patch_common_classic_hooks(driver, interactions, "trace_homologous_packet")
 
-    classic_propagation.packet_propagation(
+    driver.propagate_homologous_packet(
         parametrized_packet,
         homologous_radial_1d_geometry,
-        5.2e7,
         classic_opacity_state,
+        NumbaTransportPhysics(
+            RelativityType.PARTIAL,
+            LineInteractionType.SCATTER,
+            True,
+            False,
+        ),
         bulk_estimators,
         line_estimators,
+        continuum_estimators,
         recording_tracker,
-        montecarlo_configuration,
     )
 
     assert parametrized_packet.status == PacketStatus.EMITTED
@@ -514,7 +689,6 @@ def test_iip_packet_propagation_dispatch_numba_disabled(
     line_estimators,
     continuum_estimators,
     recording_tracker: _RecordingTracker,
-    montecarlo_configuration,
     first_interaction: InteractionType,
     regression_data,
 ) -> None:
@@ -524,11 +698,11 @@ def test_iip_packet_propagation_dispatch_numba_disabled(
         (1.0e12, InteractionType.BOUNDARY, 1),
         (1.0e12, InteractionType.BOUNDARY, 1),
     ]
-    patch_common_classic_hooks(iip_propagation, interactions)
+    patch_common_classic_hooks(driver, interactions, "trace_homologous_packet")
     # Continuum handling has extra collaborators; patch them only enough to
     # make the dispatch branch observable.
     monkeypatch.setattr(
-        iip_propagation,
+        driver,
         "chi_continuum_calculator",
         lambda *args: (
             1.0,
@@ -539,22 +713,24 @@ def test_iip_packet_propagation_dispatch_numba_disabled(
         ),
     )
     monkeypatch.setattr(
-        iip_propagation, "update_estimators_bound_free", lambda *args: None
+        driver, "update_estimators_bound_free", lambda *args: None
     )
-    monkeypatch.setattr(
-        iip_propagation, "continuum_event", lambda *args, **kwargs: None
-    )
+    monkeypatch.setattr(driver, "continuum_event", lambda *args, **kwargs: None)
 
-    iip_propagation.packet_propagation(
+    driver.propagate_homologous_packet(
         parametrized_packet,
         homologous_radial_1d_geometry,
-        5.2e7,
         iip_opacity_state,
+        NumbaTransportPhysics(
+            RelativityType.FULL,
+            LineInteractionType.MACROATOM,
+            True,
+            True,
+        ),
         bulk_estimators,
         line_estimators,
         continuum_estimators,
         recording_tracker,
-        montecarlo_configuration,
     )
 
     assert parametrized_packet.status == PacketStatus.EMITTED
@@ -791,7 +967,7 @@ def test_verysimple_single_packet_loop(
     # estimators_bulk, estimators_line, rpacket_tracker,
     # montecarlo_configuration
     # This test needs to be updated with all required parameters
-    packet_propagation(
+    propagate_homologous_packet(
         r_packet,
         numba_radial_1d_geometry,
         time_explosion,

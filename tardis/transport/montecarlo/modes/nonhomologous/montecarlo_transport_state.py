@@ -35,14 +35,10 @@ class MonteCarloTransportStateNonhomologous(HDFWriterMixin):
         packet_collection,
         geometry_state_numba,
         opacity_state_numba,
-        n_levels_bf_species_by_n_cells_tuple,
         tracker_full_df=None,
         tracker_last_interaction_df=None,
     ):
         self.packet_collection = packet_collection
-        self.n_levels_bf_species_by_n_cells_tuple = (
-            n_levels_bf_species_by_n_cells_tuple
-        )
         self.estimators_bulk = None
         self.estimators_line = None
         self.estimators_continuum = None

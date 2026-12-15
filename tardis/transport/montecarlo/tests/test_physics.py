@@ -14,10 +14,12 @@ from tardis.transport.montecarlo.kernels.configuration_enums import (
     LineInteractionType,
     RelativityType,
 )
+from tardis.transport.montecarlo.kernels.numba_transport_physics import (
+    NumbaTransportPhysics,
+)
 from tardis.transport.montecarlo.physics import (
     Kinematics,
     LineInteraction,
-    NumbaTransportPhysics,
     Relativity,
     TransportPhysics,
     validate_transport_physics,

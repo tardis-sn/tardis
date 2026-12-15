@@ -16,12 +16,6 @@ from tardis.transport.montecarlo.configuration.base import (
 from tardis.transport.montecarlo.estimators.mc_rad_field_solver import (
     MCRadiationFieldPropertiesSolver,
 )
-from tardis.transport.montecarlo.modes.classic.packet_propagation import (
-    packet_propagation,
-)
-from tardis.transport.montecarlo.modes.montecarlo_transport import (
-    montecarlo_transport,
-)
 from tardis.transport.montecarlo.montecarlo_transport_state import (
     MonteCarloTransportState,
 )
@@ -35,11 +29,18 @@ from tardis.transport.montecarlo.packets.trackers.tracker_last_interaction_util 
     generate_tracker_last_interaction_list,
     trackers_last_interaction_to_df,
 )
+from tardis.transport.montecarlo.physics import (
+    Kinematics,
+    LineInteraction,
+    Relativity,
+    TransportPhysics,
+)
 from tardis.transport.montecarlo.progress_bars import (
     refresh_packet_pbar,
     reset_packet_pbar,
     update_iterations_pbar,
 )
+from tardis.transport.montecarlo.resolver import resolve_transport_kernel
 
 logger = logging.getLogger(__name__)
 
@@ -89,23 +90,43 @@ class MCTransportSolverClassic(HDFWriterMixin):
         mc_tracker.DEBUG_MODE = debug_packets
         mc_tracker.BUFFER = logger_buffer
 
+    @property
+    def physics(self) -> TransportPhysics:
+        """
+        Transport physics read from the solver's configured settings.
+
+        Temporary until the solver receives explicit physics. The legacy
+        disable-line-scattering flag selects no line interactions, and
+        electron scattering stays enabled, as the legacy disable flag never
+        reached transport.
+
+        Returns
+        -------
+        TransportPhysics
+            Homologous, line-only transport selections.
+        """
+        if self.montecarlo_configuration.DISABLE_LINE_SCATTERING:
+            line_interaction = LineInteraction.NONE
+        else:
+            line_interaction = LineInteraction(self.line_interaction_type)
+        return TransportPhysics(
+            Kinematics.HOMOLOGOUS,
+            Relativity.FULL
+            if self.enable_full_relativity
+            else Relativity.PARTIAL,
+            line_interaction,
+            True,
+            False,
+        )
+
     def initialize_transport_state(
         self,
         simulation_state,
         opacity_state,
         macro_atom_state,
-        plasma,
         no_of_packets,
         iteration=0,
     ):
-        if not plasma.continuum_interaction_species.empty:
-            if plasma.gamma is not None:
-                n_levels_bf_species_by_n_cells_tuple = plasma.gamma.shape
-            else:
-                n_levels_bf_species_by_n_cells_tuple = plasma.phi_lucy.shape
-        else:
-            n_levels_bf_species_by_n_cells_tuple = (0, 0)
-
         packet_collection = self.packet_source.create_packets(
             no_of_packets, seed_offset=iteration
         )
@@ -116,7 +137,7 @@ class MCTransportSolverClassic(HDFWriterMixin):
         geometry_state = simulation_state.geometry.to_numba()
         opacity_state_numba = opacity_state.to_numba(
             macro_atom_state,
-            self.line_interaction_type,
+            self.physics.line_interaction,
         )
 
         transport_state = MonteCarloTransportState(
@@ -124,7 +145,7 @@ class MCTransportSolverClassic(HDFWriterMixin):
             geometry_state_numba=geometry_state,
             opacity_state_numba=opacity_state_numba,
             time_explosion=simulation_state.time_explosion,
-            n_levels_bf_species_by_n_cells_tuple=n_levels_bf_species_by_n_cells_tuple,
+            physics=self.physics,
         )
 
         transport_state.enable_full_relativity = (
@@ -202,15 +223,17 @@ class MCTransportSolverClassic(HDFWriterMixin):
         if show_progress_bars:
             reset_packet_pbar(number_of_rpackets)
 
-        estimators_bulk, estimators_line = montecarlo_transport(
+        resolved_kernel = resolve_transport_kernel(
+            self.physics, transport_state.geometry_state_numba
+        )
+        estimators_bulk, estimators_line, _ = resolved_kernel.driver(
             transport_state.packet_collection,
             transport_state.geometry_state_numba,
-            transport_state.time_explosion.cgs.value,
             transport_state.opacity_state_numba,
-            self.montecarlo_configuration,
+            resolved_kernel.numba_physics,
             trackers_list,
-            show_progress_bars=show_progress_bars,
-            packet_propagation_function=packet_propagation,
+            show_progress_bars,
+            resolved_kernel.packet_propagator,
         )
 
         # Attach estimators to transport state

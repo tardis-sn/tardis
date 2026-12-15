@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,7 @@ from tardis.model.geometry.radial1d import Radial1DGeometry
 from tardis.model.geometry.radial1d_homologous import HomologousRadial1DGeometry
 from tardis.model.matter.composition import Composition
 from tardis.model.matter.decay import IsotopicMassFraction
+from tardis.transport.montecarlo.physics import Relativity
 
 
 @pytest.fixture
@@ -601,3 +603,37 @@ def test_hdf_simulation_state_nparray(
     if hasattr(actual, "cgs"):
         actual = actual.cgs.value
     assert_almost_equal(actual, expected.to_numpy())
+
+
+@pytest.mark.parametrize("relativity", [Relativity.PARTIAL, Relativity.FULL])
+def test_explicit_relativity_sets_packet_emission(
+    config_verysimple, atomic_dataset, relativity
+):
+    """An explicit relativity, not the YAML flag, sets how packets are emitted.
+
+    Full relativity aberrates directions and corrects energies for the
+    moving inner boundary. The reference model selects ``relativity`` in
+    YAML; the tested model's YAML selects the other treatment, and it gets
+    ``relativity`` explicitly. Both sources draw from the same seed, so
+    equal packets show the explicit selection decided the emission.
+    """
+    reference_config = deepcopy(config_verysimple)
+    reference_config.montecarlo.enable_full_relativity = (
+        relativity is Relativity.FULL
+    )
+    opposite_config = deepcopy(config_verysimple)
+    opposite_config.montecarlo.enable_full_relativity = (
+        relativity is not Relativity.FULL
+    )
+
+    reference = SimulationState.from_config(
+        reference_config, atom_data=atomic_dataset
+    ).packet_source.create_packets(100)
+    explicit = SimulationState.from_config(
+        opposite_config, atom_data=atomic_dataset, relativity=relativity
+    ).packet_source.create_packets(100)
+
+    np.testing.assert_array_equal(explicit.initial_mus, reference.initial_mus)
+    np.testing.assert_array_equal(
+        explicit.initial_energies, reference.initial_energies
+    )

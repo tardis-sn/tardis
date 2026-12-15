@@ -35,7 +35,7 @@ from tardis.opacities.opacities import (
     photoabsorption_opacity_calculation_kasen,
 )
 from tardis.transport.montecarlo import njit_dict, njit_dict_no_parallel
-from tardis.transport.montecarlo.modes.montecarlo_transport import (
+from tardis.transport.montecarlo.kernels.driver import (
     update_packet_progress,
 )
 
