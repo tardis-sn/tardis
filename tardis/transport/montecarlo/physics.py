@@ -1,15 +1,23 @@
-"""Explicit host physics selections and the scalar compiled representation."""
+"""Explicit host physics selections and their resolution to compiled transport."""
 
 from dataclasses import dataclass
 from enum import StrEnum
 
-import numba as nb
 from numba.core.registry import CPUDispatcher
-from numba.experimental import jitclass
 
+from tardis.model.geometry.radial1d_homologous import (
+    NumbaHomologousRadial1DGeometry,
+)
 from tardis.transport.montecarlo.kernels.configuration_enums import (
     LineInteractionType,
     RelativityType,
+)
+from tardis.transport.montecarlo.kernels.driver import (
+    propagate_homologous_packet,
+    transport_real_packets,
+)
+from tardis.transport.montecarlo.kernels.numba_transport_physics import (
+    NumbaTransportPhysics,
 )
 
 
@@ -34,47 +42,6 @@ class LineInteraction(StrEnum):
     SCATTER = "scatter"
     DOWNBRANCH = "downbranch"
     MACROATOM = "macroatom"
-
-
-@jitclass(
-    [
-        ("relativity", nb.typeof(RelativityType.PARTIAL)),
-        ("line_interaction", nb.typeof(LineInteractionType.SCATTER)),
-        ("electron_scattering_enabled", nb.boolean),
-        ("continuum_processes_enabled", nb.boolean),
-    ]
-)
-class NumbaTransportPhysics:
-    """Store the four scalar selections consumed by compiled transport.
-
-    Parameters
-    ----------
-    relativity : RelativityType
-        Compiled relativity selection.
-    line_interaction : LineInteractionType
-        Compiled line-interaction selection.
-    electron_scattering_enabled : bool
-        Whether electron scattering contributes opacity and events.
-    continuum_processes_enabled : bool
-        Whether continuum processes contribute opacity and events.
-
-    Notes
-    -----
-    Kinematics is represented by the selected packet propagator, not a scalar.
-    Numba lowers each enum field to an integer scalar while retaining its type.
-    """
-
-    def __init__(
-        self,
-        relativity: RelativityType,
-        line_interaction: LineInteractionType,
-        electron_scattering_enabled: bool,
-        continuum_processes_enabled: bool,
-    ) -> None:
-        self.relativity = relativity
-        self.line_interaction = line_interaction
-        self.electron_scattering_enabled = electron_scattering_enabled
-        self.continuum_processes_enabled = continuum_processes_enabled
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,3 +151,50 @@ class ResolvedTransportKernel:
     driver: CPUDispatcher
     packet_propagator: CPUDispatcher
     numba_physics: NumbaTransportPhysics
+
+
+def resolve_transport_kernel(
+    physics: TransportPhysics, geometry: NumbaHomologousRadial1DGeometry
+) -> ResolvedTransportKernel:
+    """Select the compiled driver and propagator for explicit physics.
+
+    Parameters
+    ----------
+    physics : TransportPhysics
+        Explicit transport selections.
+    geometry : NumbaHomologousRadial1DGeometry
+        Compiled geometry the packets will be transported through.
+
+    Returns
+    -------
+    ResolvedTransportKernel
+        Driver, kinematic propagator and compiled physics selections.
+
+    Raises
+    ------
+    TypeError
+        If ``physics`` is malformed or the geometry does not match the
+        selected kinematics.
+    NotImplementedError
+        If the physics is unsupported, or is nonhomologous, which does not
+        use the shared driver yet.
+    """
+    validate_transport_physics(physics)
+    if physics.kinematics is Kinematics.NONHOMOLOGOUS:
+        raise NotImplementedError(
+            "Nonhomologous transport does not use the shared driver yet."
+        )
+    if not isinstance(geometry, NumbaHomologousRadial1DGeometry):
+        raise TypeError(
+            "Homologous transport requires a NumbaHomologousRadial1DGeometry, "
+            f"got {type(geometry).__name__}."
+        )
+    numba_physics = NumbaTransportPhysics(
+        RelativityType[physics.relativity.name],
+        LineInteractionType[physics.line_interaction.name],
+        physics.electron_scattering,
+        physics.continuum_processes,
+    )
+    return ResolvedTransportKernel(
+        transport_real_packets, propagate_homologous_packet, numba_physics
+    )

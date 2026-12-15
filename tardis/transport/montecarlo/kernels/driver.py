@@ -42,6 +42,9 @@ from tardis.transport.montecarlo.kernels.kinematics import (
     initialize_homologous_packet_frame,
     trace_homologous_packet,
 )
+from tardis.transport.montecarlo.kernels.numba_transport_physics import (
+    NumbaTransportPhysics,
+)
 from tardis.transport.montecarlo.kernels.processes import (
     continuum_event,
     line_scatter_event,
@@ -65,7 +68,6 @@ from tardis.transport.montecarlo.packets.trackers.tracker_full import (
 from tardis.transport.montecarlo.packets.trackers.tracker_last_interaction import (
     TrackerLastInteraction,
 )
-from tardis.transport.montecarlo.physics import NumbaTransportPhysics
 from tardis.transport.montecarlo.progress_bars import update_packets_pbar
 
 
