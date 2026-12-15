@@ -1,0 +1,7 @@
+tardis.transport.montecarlo.kernels.processes module
+====================================================
+
+.. automodule:: tardis.transport.montecarlo.kernels.processes
+   :members:
+   :show-inheritance:
+   :undoc-members:
