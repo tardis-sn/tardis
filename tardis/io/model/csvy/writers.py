@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import yaml
 from astropy import units as u
@@ -34,7 +35,8 @@ def write_csvy(
     velocity : astropy.units.Quantity
         Shell boundary velocities.
     density : astropy.units.Quantity
-        Shell densities.
+        Shell densities, optionally preceded by the density inside the
+        innermost boundary.
     abundance : pandas.DataFrame
         Abundance values indexed by shell and species.
     elements : list of str
@@ -76,11 +78,14 @@ def write_csvy(
         "v_outer_boundary": velocity[-1],
     }
 
+    velocity_values = velocity.to_value("km/s")
+    density_values = density.to_value("g/cm^3")
+    if len(density_values) == len(velocity_values) - 1:
+        density_values = np.insert(density_values, 0, 0.0)
+
     with path.open("w") as file:
-        yaml_output = yaml.dump(metadata, sort_keys=False)
-        yaml_lines = yaml_output.split("\n")
-        yaml_lines[0] = yaml_lines[-1] = YAML_DELIMITER
-        file.write("\n".join(yaml_lines) + "\n")
+        yaml.dump(metadata, file, explicit_start=True, sort_keys=False)
+        file.write(f"{YAML_DELIMITER}\n")
 
         data = abundance.T.copy()
         data.columns = elements
@@ -88,13 +93,8 @@ def write_csvy(
         data.index += 1
         data = data.sort_index(kind=SORTING_ALGORITHM)
 
-        formatted_velocity = pd.Series(
-            [f"{value:.3e}" for value in velocity.value], dtype=object
-        )
-        formatted_velocity.iloc[0] = velocity.value[0]
-        formatted_velocity.iloc[-1] = velocity.value[-1]
-        data.insert(0, "velocity", formatted_velocity)
-        data.insert(1, "density", pd.Series(density.value))
+        data.insert(0, "velocity", velocity_values)
+        data.insert(1, "density", density_values)
         data.to_csv(file, index=False)
 
     return path
