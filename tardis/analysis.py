@@ -150,7 +150,8 @@ class LastLineInteraction:
             self._shell = old_shell
             raise ValueError("Invalid shell number")
 
-    def update_last_interaction_filter(self):
+    def update_last_interaction_filter(self) -> None:
+        """Update the packet selections and counts for the current filters."""
         if self.packet_filter_mode == "packet_out_nu":
             packet_filter = (
                 self.last_line_interaction_out_angstrom > self.wavelength_start
@@ -218,7 +219,9 @@ class LastLineInteraction:
                 "level_number_upper",
             ]
         ]
-        self.last_line_in_table["count"] = last_line_in_count
+        self.last_line_in_table["count"] = last_line_in.line_id.map(
+            last_line_in_count
+        ).to_numpy()
         self.last_line_in_table = self.last_line_in_table.sort_values(
             by="count", ascending=False, kind=SORTING_ALGORITHM
         )
@@ -231,7 +234,9 @@ class LastLineInteraction:
                 "level_number_upper",
             ]
         ]
-        self.last_line_out_table["count"] = last_line_out_count
+        self.last_line_out_table["count"] = last_line_out.line_id.map(
+            last_line_out_count
+        ).to_numpy()
         self.last_line_out_table = self.last_line_out_table.sort_values(
             by="count", ascending=False, kind=SORTING_ALGORITHM
         )
