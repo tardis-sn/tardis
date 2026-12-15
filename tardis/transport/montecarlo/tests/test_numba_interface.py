@@ -55,7 +55,6 @@ def test_transport_solver_keeps_active_opacity_state(
         simulation.simulation_state,
         active_opacity_state,
         simulation.macro_atom_state,
-        simulation.plasma,
         no_of_packets=1,
     )
 

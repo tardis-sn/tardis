@@ -7,6 +7,7 @@ from tardis.opacities.opacity_state_numba import OpacityStateNumba
 from tardis.transport.montecarlo.packets.packet_collections import (
     PacketCollection,
 )
+from tardis.transport.montecarlo.physics import TransportPhysics
 
 
 class MonteCarloTransportState(HDFWriterMixin):
@@ -42,7 +43,7 @@ class MonteCarloTransportState(HDFWriterMixin):
         geometry_state_numba: NumbaRadial1DGeometry,
         opacity_state_numba: OpacityStateNumba,
         time_explosion: u.Quantity,
-        n_levels_bf_species_by_n_cells_tuple: tuple[int, int],
+        physics: TransportPhysics,
         tracker_full_df: pd.DataFrame | None = None,
         tracker_last_interaction_df: pd.DataFrame | None = None,
     ) -> None:
@@ -59,17 +60,15 @@ class MonteCarloTransportState(HDFWriterMixin):
             Numba-compatible opacity state used for packet interactions.
         time_explosion : astropy.units.Quantity
             Time since the explosion in seconds.
-        n_levels_bf_species_by_n_cells_tuple : tuple[int, int]
-            Shape of the bound-free level and cell dimensions.
+        physics : TransportPhysics
+            Transport physics selected by the solver that owns this state.
         tracker_full_df : pandas.DataFrame, optional
             DataFrame containing full packet interaction tracking data.
         tracker_last_interaction_df : pandas.DataFrame, optional
             DataFrame containing the last interaction for each packet.
         """
         self.packet_collection = packet_collection
-        self.n_levels_bf_species_by_n_cells_tuple = (
-            n_levels_bf_species_by_n_cells_tuple
-        )
+        self.physics = physics
         self.estimators_bulk = None
         self.estimators_line = None
         self.estimators_continuum = None

@@ -124,18 +124,9 @@ class MCTransportSolverClassic(HDFWriterMixin):
         simulation_state,
         opacity_state,
         macro_atom_state,
-        plasma,
         no_of_packets,
         iteration=0,
     ):
-        if not plasma.continuum_interaction_species.empty:
-            if plasma.gamma is not None:
-                n_levels_bf_species_by_n_cells_tuple = plasma.gamma.shape
-            else:
-                n_levels_bf_species_by_n_cells_tuple = plasma.phi_lucy.shape
-        else:
-            n_levels_bf_species_by_n_cells_tuple = (0, 0)
-
         packet_collection = self.packet_source.create_packets(
             no_of_packets, seed_offset=iteration
         )
@@ -154,7 +145,7 @@ class MCTransportSolverClassic(HDFWriterMixin):
             geometry_state_numba=geometry_state,
             opacity_state_numba=opacity_state_numba,
             time_explosion=simulation_state.time_explosion,
-            n_levels_bf_species_by_n_cells_tuple=n_levels_bf_species_by_n_cells_tuple,
+            physics=self.physics,
         )
 
         transport_state.enable_full_relativity = (

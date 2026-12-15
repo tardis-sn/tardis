@@ -466,7 +466,6 @@ class Simulation(PlasmaStateStorerMixin, HDFWriterMixin):
             self.simulation_state,
             self.opacity_state,
             self.macro_atom_state,
-            self.plasma,
             no_of_packets,
             iteration=self.iterations_executed,
         )

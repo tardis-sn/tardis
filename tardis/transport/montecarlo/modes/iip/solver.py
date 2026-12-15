@@ -134,11 +134,6 @@ class MCTransportSolverIIP(HDFWriterMixin):
         iteration: int = 0,
     ) -> MonteCarloTransportState:
         """Initialize transport state from explicit opacity inputs."""
-        n_levels_bf_species_by_n_cells_tuple = (
-            len(continuum_state.level2continuum_idx),
-            len(opacity_state.electron_density),
-        )
-
         packet_collection = self.packet_source.create_packets(
             no_of_packets, seed_offset=iteration
         )
@@ -158,7 +153,7 @@ class MCTransportSolverIIP(HDFWriterMixin):
             geometry_state_numba=geometry_state,
             opacity_state_numba=opacity_state_numba,
             time_explosion=simulation_state.time_explosion,
-            n_levels_bf_species_by_n_cells_tuple=n_levels_bf_species_by_n_cells_tuple,
+            physics=self.physics,
         )
 
         # IIP mode: full relativity always enabled
