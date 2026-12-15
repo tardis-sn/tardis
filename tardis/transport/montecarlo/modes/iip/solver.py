@@ -36,13 +36,13 @@ from tardis.transport.montecarlo.physics import (
     LineInteraction,
     Relativity,
     TransportPhysics,
-    resolve_transport_kernel,
 )
 from tardis.transport.montecarlo.progress_bars import (
     refresh_packet_pbar,
     reset_packet_pbar,
     update_iterations_pbar,
 )
+from tardis.transport.montecarlo.resolver import resolve_transport_kernel
 from tardis.util.base import (
     quantity_linspace,
 )

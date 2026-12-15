@@ -51,8 +51,8 @@ from tardis.transport.montecarlo.physics import (
     LineInteraction,
     Relativity,
     TransportPhysics,
-    resolve_transport_kernel,
 )
+from tardis.transport.montecarlo.resolver import resolve_transport_kernel
 
 RTOL = 1.0e-12
 C_CGS = const.c.cgs.value
