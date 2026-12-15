@@ -36,13 +36,13 @@ from tardis.transport.montecarlo.estimators.estimators_line import (
 from tardis.transport.montecarlo.kernels.configuration_enums import (
     LineInteractionType,
 )
+from tardis.transport.montecarlo.kernels.kinematics import (
+    trace_homologous_packet as trace_homologous,
+)
 from tardis.transport.montecarlo.kernels.processes import (
     line_emission,
     line_scatter_event,
     thomson_scatter,
-)
-from tardis.transport.montecarlo.modes.homologous_rad_packet_transport import (
-    trace_packet as trace_homologous,
 )
 from tardis.transport.montecarlo.modes.nonhomologous.opacity_solver import (
     OpacitySolver as NonhomologousOpacitySolver,

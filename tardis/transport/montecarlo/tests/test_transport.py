@@ -21,8 +21,8 @@ from tardis.transport.montecarlo.estimators.estimators_bulk import (
 from tardis.transport.montecarlo.estimators.estimators_line import (
     EstimatorsLine,
 )
-from tardis.transport.montecarlo.modes.homologous_rad_packet_transport import (
-    trace_packet as homologous_trace_packet,
+from tardis.transport.montecarlo.kernels.kinematics import (
+    trace_homologous_packet as homologous_trace_packet,
 )
 from tardis.transport.montecarlo.modes.nonhomologous.rad_packet_transport import (
     trace_packet as nonhomologous_trace_packet,

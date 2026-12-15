@@ -359,9 +359,11 @@ class _CommonPacketPropagationPatcher:
         r_packet.next_line_id = 1
         r_packet.prev_line_id = -1
 
-    def __call__(self, module, interactions) -> None:
+    def __call__(
+        self, module, interactions, trace_name: str = "trace_packet"
+    ) -> None:
         self.interaction_queue = list(interactions)
-        self.monkeypatch.setattr(module, "trace_packet", self.trace_packet)
+        self.monkeypatch.setattr(module, trace_name, self.trace_packet)
         self.monkeypatch.setattr(
             module, "trace_vpacket_volley", lambda *args: None, raising=False
         )
@@ -459,7 +461,9 @@ def test_classic_packet_propagation_dispatch_numba_disabled(
     if first_interaction != InteractionType.BOUNDARY:
         interactions.append((1.0e12, InteractionType.BOUNDARY, 1))
     interactions.append((1.0e12, InteractionType.BOUNDARY, 1))
-    patch_common_classic_hooks(classic_propagation, interactions)
+    patch_common_classic_hooks(
+        classic_propagation, interactions, "trace_homologous_packet"
+    )
 
     classic_propagation.packet_propagation(
         parametrized_packet,
@@ -522,7 +526,9 @@ def test_iip_packet_propagation_dispatch_numba_disabled(
         (1.0e12, InteractionType.BOUNDARY, 1),
         (1.0e12, InteractionType.BOUNDARY, 1),
     ]
-    patch_common_classic_hooks(iip_propagation, interactions)
+    patch_common_classic_hooks(
+        iip_propagation, interactions, "trace_homologous_packet"
+    )
     # Continuum handling has extra collaborators; patch them only enough to
     # make the dispatch branch observable.
     monkeypatch.setattr(

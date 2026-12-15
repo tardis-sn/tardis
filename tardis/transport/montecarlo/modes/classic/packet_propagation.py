@@ -2,16 +2,12 @@
 
 from numba import njit
 
-from tardis import constants as const
 from tardis.model.geometry.radial1d_homologous import (
     NumbaHomologousRadial1DGeometry,
 )
 from tardis.opacities.opacities import chi_electron_calculator
 from tardis.opacities.opacity_state_numba import OpacityStateNumba
-from tardis.transport.frame_transformations import (
-    get_doppler_factor,
-    get_inverse_doppler_factor,
-)
+from tardis.transport.frame_transformations import get_doppler_factor
 from tardis.transport.montecarlo.configuration.base import (
     MonteCarloConfiguration,
 )
@@ -21,12 +17,13 @@ from tardis.transport.montecarlo.estimators.estimators_bulk import (
 from tardis.transport.montecarlo.estimators.estimators_line import (
     EstimatorsLine,
 )
+from tardis.transport.montecarlo.kernels.kinematics import (
+    initialize_homologous_packet_frame,
+    trace_homologous_packet,
+)
 from tardis.transport.montecarlo.kernels.processes import (
     line_scatter_event,
     thomson_scatter,
-)
-from tardis.transport.montecarlo.modes.homologous_rad_packet_transport import (
-    trace_packet,
 )
 from tardis.transport.montecarlo.packets.movement import (
     move_packet_across_shell_boundary,
@@ -43,8 +40,6 @@ from tardis.transport.montecarlo.packets.trackers.tracker_full import (
 from tardis.transport.montecarlo.packets.trackers.tracker_last_interaction import (
     TrackerLastInteraction,
 )
-
-C_SPEED_OF_LIGHT = const.c.to("cm/s").value
 
 
 @njit
@@ -91,10 +86,11 @@ def packet_propagation(
     """
     line_interaction_type = montecarlo_configuration.LINE_INTERACTION_TYPE
 
-    if montecarlo_configuration.ENABLE_FULL_RELATIVITY:
-        set_packet_props_full_relativity(r_packet, time_explosion)
-    else:
-        set_packet_props_partial_relativity(r_packet, time_explosion)
+    initialize_homologous_packet_frame(
+        r_packet,
+        time_explosion,
+        montecarlo_configuration.ENABLE_FULL_RELATIVITY,
+    )
     r_packet.initialize_line_id(
         opacity_state,
         time_explosion,
@@ -123,7 +119,7 @@ def packet_propagation(
         if montecarlo_configuration.ENABLE_FULL_RELATIVITY:
             opacity_electron *= doppler_factor
 
-        distance, interaction_type, delta_shell = trace_packet(
+        distance, interaction_type, delta_shell = trace_homologous_packet(
             r_packet,
             geometry,
             time_explosion,
@@ -214,70 +210,3 @@ def packet_propagation(
         from_shell_id=r_packet.current_shell_id,
         to_shell_id=r_packet.current_shell_id + 1,
     )
-
-
-@njit
-def set_packet_props_partial_relativity(
-    r_packet: RPacket, time_explosion: float
-) -> None:
-    """
-    Set packet properties using partial relativistic corrections.
-
-    This function applies inverse Doppler corrections to the packet frequency
-    and energy based on partial relativistic treatment (first-order in v/c).
-
-    Parameters
-    ----------
-    r_packet
-        The radiative packet whose properties will be modified.
-    time_explosion
-        Time since explosion in seconds, used to calculate velocity.
-
-    Returns
-    -------
-    Modifies r_packet.nu and r_packet.energy in-place.
-    """
-    velocity = r_packet.r / time_explosion
-    inverse_doppler_factor = get_inverse_doppler_factor(
-        velocity,
-        r_packet.mu,
-        enable_full_relativity=False,
-    )
-    r_packet.nu *= inverse_doppler_factor
-    r_packet.energy *= inverse_doppler_factor
-
-
-@njit
-def set_packet_props_full_relativity(
-    r_packet: RPacket, time_explosion: float
-) -> None:
-    """
-    Set packet properties using full relativistic corrections.
-
-    This function applies inverse Doppler corrections to the packet frequency,
-    energy, and direction cosine based on full relativistic treatment, including
-    aberration effects on the direction cosine.
-
-    Parameters
-    ----------
-    r_packet
-        The radiative packet whose properties will be modified.
-    time_explosion
-        Time since explosion in seconds, used to calculate velocity.
-
-    Returns
-    -------
-    Modifies r_packet.nu, r_packet.energy, and r_packet.mu in-place.
-    """
-    beta = (r_packet.r / time_explosion) / C_SPEED_OF_LIGHT
-
-    velocity = r_packet.r / time_explosion
-    inverse_doppler_factor = get_inverse_doppler_factor(
-        velocity,
-        r_packet.mu,
-        enable_full_relativity=True,
-    )
-
-    r_packet.nu *= inverse_doppler_factor
-    r_packet.energy *= inverse_doppler_factor
-    r_packet.mu = (r_packet.mu + beta) / (1 + beta * r_packet.mu)

@@ -10,7 +10,7 @@ import tardis.opacities.opacities as opacities
 import tardis.transport.frame_transformations as frame_transformations
 import tardis.transport.geometry.calculate_distances as calculate_distances
 import tardis.transport.montecarlo.configuration.montecarlo_globals as montecarlo_globals
-import tardis.transport.montecarlo.modes.homologous_rad_packet_transport as r_packet_transport
+import tardis.transport.montecarlo.kernels.kinematics as kinematics
 import tardis.transport.montecarlo.packets.radiative_packet as radiative_packet
 import tardis.transport.montecarlo.utils as utils
 from tardis import constants as const
@@ -502,7 +502,7 @@ def test_trace_packet(
     packet.initialize_line_id(
         verysimple_opacity_state, verysimple_time_explosion
     )
-    distance, interaction_type, delta_shell = r_packet_transport.trace_packet(
+    distance, interaction_type, delta_shell = kinematics.trace_homologous_packet(
         packet,
         verysimple_geometry,
         verysimple_time_explosion,
