@@ -28,15 +28,13 @@ from tardis.transport.montecarlo.estimators.estimators_line import (
 from tardis.transport.montecarlo.estimators.radfield_estimator_calcs import (
     update_estimators_bound_free,
 )
-from tardis.transport.montecarlo.interaction_events import (
+from tardis.transport.montecarlo.kernels.processes import (
+    continuum_event,
+    line_scatter_event,
     thomson_scatter,
 )
 from tardis.transport.montecarlo.modes.homologous_rad_packet_transport import (
     trace_packet,
-)
-from tardis.transport.montecarlo.modes.iip.interaction_event_callers import (
-    continuum_event,
-    line_scatter_event,
 )
 from tardis.transport.montecarlo.packets.movement import (
     move_packet_across_shell_boundary,
@@ -212,11 +210,12 @@ def packet_propagation(
 
             line_scatter_event(
                 r_packet,
+                geometry,
                 time_explosion,
                 line_interaction_type,
                 opacity_state,
+                continuum_processes_enabled=True,
                 enable_full_relativity=True,
-                continuum_state=continuum_state,
             )
             rpacket_tracker.track_line_interaction_after(r_packet)
 
@@ -231,6 +230,7 @@ def packet_propagation(
             rpacket_tracker.track_escattering_interaction_before(r_packet)
             thomson_scatter(
                 r_packet,
+                geometry,
                 time_explosion,
                 enable_full_relativity=True,
             )
@@ -248,9 +248,9 @@ def packet_propagation(
             rpacket_tracker.track_continuum_interaction_before(r_packet)
             continuum_event(
                 r_packet,
+                geometry,
                 time_explosion,
                 opacity_state,
-                continuum_state,
                 chi_bf_tot,
                 chi_ff,
                 chi_bf_contributions,

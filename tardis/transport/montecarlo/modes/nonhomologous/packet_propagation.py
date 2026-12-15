@@ -21,10 +21,8 @@ from tardis.transport.montecarlo.estimators.estimators_bulk import (
 from tardis.transport.montecarlo.estimators.estimators_line import (
     EstimatorsLine,
 )
-from tardis.transport.montecarlo.modes.nonhomologous.interaction_event_callers import (
+from tardis.transport.montecarlo.kernels.processes import (
     line_scatter_event,
-)
-from tardis.transport.montecarlo.modes.nonhomologous.interaction_events import (
     thomson_scatter,
 )
 from tardis.transport.montecarlo.modes.nonhomologous.rad_packet_transport import (
@@ -197,8 +195,10 @@ def packet_propagation(
             line_scatter_event(
                 r_packet,
                 geometry,
+                time_explosion,
                 line_interaction_type,
                 opacity_state,
+                False,
                 montecarlo_configuration.ENABLE_FULL_RELATIVITY,
             )
             rpacket_tracker.track_line_interaction_after(r_packet)
@@ -214,6 +214,7 @@ def packet_propagation(
             thomson_scatter(
                 r_packet,
                 geometry,
+                time_explosion,
                 montecarlo_configuration.ENABLE_FULL_RELATIVITY,
             )
             rpacket_tracker.track_escattering_interaction_after(r_packet)

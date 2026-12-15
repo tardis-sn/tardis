@@ -4,25 +4,29 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import tardis.transport.montecarlo.interaction_events as interaction_events
 from tardis import constants as const
 from tardis.model.geometry.radial1d import NumbaRadial1DGeometry
+from tardis.model.geometry.radial1d_homologous import (
+    NumbaHomologousRadial1DGeometry,
+)
 from tardis.opacities.opacity_state_numba import OpacityStateNumba
 from tardis.transport.montecarlo import RPacket
-from tardis.transport.montecarlo.interaction_event_callers import (
-    line_scatter_event,
+from tardis.transport.montecarlo.kernels.configuration_enums import (
+    LineInteractionType,
 )
-from tardis.transport.montecarlo.modes.nonhomologous.interaction_event_callers import (
-    line_scatter_event as nonhomologous_line_scatter_event,
+from tardis.transport.montecarlo.kernels.processes import (
+    line_emission,
+    line_scatter_event,
+    thomson_scatter,
 )
 
 
 @pytest.mark.parametrize(
     "line_interaction_type",
     [
-        interaction_events.LineInteractionType.SCATTER,
-        interaction_events.LineInteractionType.DOWNBRANCH,
-        interaction_events.LineInteractionType.MACROATOM,
+        LineInteractionType.SCATTER,
+        LineInteractionType.DOWNBRANCH,
+        LineInteractionType.MACROATOM,
     ],
 )
 @pytest.mark.parametrize(
@@ -34,7 +38,7 @@ from tardis.transport.montecarlo.modes.nonhomologous.interaction_event_callers i
     ],
 )
 def test_line_redistribution_conserves_comoving_packet_energy(
-    line_interaction_type: interaction_events.LineInteractionType,
+    line_interaction_type: LineInteractionType,
     regime: str,
     parametrized_packet: RPacket,
     classic_opacity_state: OpacityStateNumba,
@@ -69,23 +73,32 @@ def test_line_redistribution_conserves_comoving_packet_energy(
     gamma = 1.0 / np.sqrt(1.0 - beta**2) if full else 1.0
     initial_comoving_energy = packet.energy * gamma * (1.0 - beta * packet.mu)
     expected_line_id = (
-        0
-        if line_interaction_type
-        == interaction_events.LineInteractionType.SCATTER
-        else 1
+        0 if line_interaction_type == LineInteractionType.SCATTER else 1
     )
     set_seed_fixture(1963)
+    r_inner = np.array([7.0e14])
+    r_outer = np.array([8.0e14])
     if regime == "static_nonhomologous":
         geometry = NumbaRadial1DGeometry(
-            np.array([7.0e14]), np.array([8.0e14]), np.zeros(1), np.zeros(1)
-        )
-        nonhomologous_line_scatter_event(
-            packet, geometry, line_interaction_type, opacity, False
+            r_inner, r_outer, np.zeros(1), np.zeros(1)
         )
     else:
-        line_scatter_event(
-            packet, time_explosion, line_interaction_type, opacity, full
+        geometry = NumbaHomologousRadial1DGeometry(
+            r_inner,
+            r_outer,
+            r_inner / time_explosion,
+            r_outer / time_explosion,
+            time_explosion,
         )
+    line_scatter_event(
+        packet,
+        geometry,
+        time_explosion,
+        line_interaction_type,
+        opacity,
+        False,
+        full,
+    )
     final_doppler = gamma * (1.0 - beta * packet.mu)
     npt.assert_allclose(
         packet.energy * final_doppler,
@@ -102,13 +115,22 @@ def test_line_redistribution_conserves_comoving_packet_energy(
     assert packet.next_line_id == expected_line_id + 1
 
 
-def test_thomson_scatter(packet, verysimple_time_explosion):
+def test_thomson_scatter(
+    packet: RPacket,
+    verysimple_time_explosion: float,
+    verysimple_numba_homologous_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
+) -> None:
     init_mu = packet.mu
     init_nu = packet.nu
     init_energy = packet.energy
     time_explosion = verysimple_time_explosion
 
-    interaction_events.thomson_scatter(packet, time_explosion, False)
+    thomson_scatter(
+        packet,
+        verysimple_numba_homologous_radial_1d_geometry,
+        time_explosion,
+        False,
+    )
 
     assert np.abs(packet.mu - init_mu) > 1e-7
     assert np.abs(packet.nu - init_nu) > 1e-7
@@ -118,17 +140,18 @@ def test_thomson_scatter(packet, verysimple_time_explosion):
 @pytest.mark.parametrize(
     "line_interaction_type",
     [
-        interaction_events.LineInteractionType.SCATTER,
-        interaction_events.LineInteractionType.DOWNBRANCH,
-        interaction_events.LineInteractionType.MACROATOM,
+        LineInteractionType.SCATTER,
+        LineInteractionType.DOWNBRANCH,
+        LineInteractionType.MACROATOM,
     ],
 )
 def test_line_scatter(
-    line_interaction_type,
-    packet,
-    verysimple_time_explosion,
-    verysimple_opacity_state,
-):
+    line_interaction_type: LineInteractionType,
+    packet: RPacket,
+    verysimple_time_explosion: float,
+    verysimple_opacity_state: OpacityStateNumba,
+    verysimple_numba_homologous_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
+) -> None:
     init_mu = packet.mu
     init_nu = packet.nu
     init_energy = packet.energy
@@ -140,9 +163,11 @@ def test_line_scatter(
 
     line_scatter_event(
         packet,
+        verysimple_numba_homologous_radial_1d_geometry,
         time_explosion,
         line_interaction_type,
         verysimple_opacity_state,
+        continuum_processes_enabled=False,
         enable_full_relativity=False,
     )
 
@@ -182,12 +207,13 @@ def test_line_scatter(
     ],
 )
 def test_line_emission(
-    packet,
-    verysimple_time_explosion,
-    verysimple_opacity_state,
-    test_packet,
-    expected,
-):
+    packet: RPacket,
+    verysimple_time_explosion: float,
+    verysimple_opacity_state: OpacityStateNumba,
+    verysimple_numba_homologous_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
+    test_packet: dict[str, float],
+    expected: dict[str, float],
+) -> None:
     emission_line_id = test_packet["emission_line_id"]
     packet.mu = test_packet["mu"]
     packet.energy = test_packet["energy"]
@@ -200,9 +226,10 @@ def test_line_emission(
 
     time_explosion = verysimple_time_explosion
 
-    interaction_events.line_emission(
+    line_emission(
         packet,
         emission_line_id,
+        verysimple_numba_homologous_radial_1d_geometry,
         time_explosion,
         verysimple_opacity_state,
         full_relativity,
