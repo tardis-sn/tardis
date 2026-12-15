@@ -16,9 +16,6 @@ from tardis.transport.montecarlo.configuration.base import (
 from tardis.transport.montecarlo.estimators.mc_rad_field_solver import (
     MCRadiationFieldPropertiesSolver,
 )
-from tardis.transport.montecarlo.kernels.configuration_enums import (
-    LineInteractionType,
-)
 from tardis.transport.montecarlo.montecarlo_transport_state import (
     MonteCarloTransportState,
 )
@@ -96,7 +93,7 @@ class MCTransportSolverClassic(HDFWriterMixin):
     @property
     def physics(self) -> TransportPhysics:
         """
-        Transport physics read from the Monte Carlo configuration.
+        Transport physics read from the solver's configured settings.
 
         Temporary until the solver receives explicit physics. The legacy
         disable-line-scattering flag selects no line interactions, and
@@ -108,17 +105,14 @@ class MCTransportSolverClassic(HDFWriterMixin):
         TransportPhysics
             Homologous, line-only transport selections.
         """
-        configuration = self.montecarlo_configuration
-        if configuration.DISABLE_LINE_SCATTERING:
+        if self.montecarlo_configuration.DISABLE_LINE_SCATTERING:
             line_interaction = LineInteraction.NONE
         else:
-            line_interaction = LineInteraction[
-                LineInteractionType(configuration.LINE_INTERACTION_TYPE).name
-            ]
+            line_interaction = LineInteraction(self.line_interaction_type)
         return TransportPhysics(
             Kinematics.HOMOLOGOUS,
             Relativity.FULL
-            if configuration.ENABLE_FULL_RELATIVITY
+            if self.enable_full_relativity
             else Relativity.PARTIAL,
             line_interaction,
             True,
@@ -152,7 +146,7 @@ class MCTransportSolverClassic(HDFWriterMixin):
         geometry_state = simulation_state.geometry.to_numba()
         opacity_state_numba = opacity_state.to_numba(
             macro_atom_state,
-            self.line_interaction_type,
+            self.physics.line_interaction,
         )
 
         transport_state = MonteCarloTransportState(

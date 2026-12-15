@@ -46,6 +46,13 @@ from tardis.transport.montecarlo.packets.radiative_packet import (
 from tardis.transport.montecarlo.packets.trackers.tracker_full import (
     TrackerFull,
 )
+from tardis.transport.montecarlo.physics import (
+    Kinematics,
+    LineInteraction,
+    Relativity,
+    TransportPhysics,
+    resolve_transport_kernel,
+)
 
 RTOL = 1.0e-12
 C_CGS = const.c.cgs.value
@@ -356,6 +363,114 @@ def test_electron_opaque_limit_selects_thomson_scattering(
     assert not np.any(tracker.interaction_type == InteractionType.LINE)
     npt.assert_array_equal(line_estimators.mean_intensity_blueward, 0.0)
     npt.assert_array_equal(line_estimators.energy_deposition_line_rate, 0.0)
+
+
+@pytest.mark.parametrize("relativity", [Relativity.PARTIAL, Relativity.FULL])
+def test_disabled_lines_ignore_an_opaque_line(
+    relativity: Relativity,
+    parametrized_packet: RPacket,
+    homologous_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
+    classic_opacity_state: OpacityStateNumba,
+    bulk_estimators: EstimatorsBulk,
+    line_estimators: EstimatorsLine,
+    continuum_estimators: EstimatorsContinuum,
+    set_seed_fixture: Callable[[int], None],
+) -> None:
+    """Claim: with line interactions disabled, a tau=100 line never absorbs.
+
+    Regime: homologous electron-free ejecta with the reachable line of
+    test_isolated_line_obeys_zero_and_opaque_limits, transported through the
+    resolved kernel. Verification: zero line events and an escaping packet,
+    where SCATTER absorbs with probability 1 - 4e-44; exact counts need no
+    tolerance.
+    """
+    geometry = homologous_radial_1d_geometry
+    opacity = classic_opacity_state
+    opacity.electron_density[:] = 0.0
+    opacity.line_list_nu[:] = [3.9999e14, 1.0e9]
+    opacity.tau_sobolev[:] = 0.0
+    opacity.tau_sobolev[0, :] = 100.0
+    resolved = resolve_transport_kernel(
+        TransportPhysics(
+            Kinematics.HOMOLOGOUS, relativity, LineInteraction.NONE, True, False
+        ),
+        geometry,
+    )
+    tracker = TrackerFull(16, 2)
+    set_seed_fixture(1963)
+    resolved.packet_propagator(
+        parametrized_packet,
+        geometry,
+        opacity,
+        resolved.numba_physics,
+        bulk_estimators,
+        line_estimators,
+        continuum_estimators,
+        tracker,
+    )
+    tracker.finalize()
+
+    assert (
+        np.count_nonzero(tracker.interaction_type == InteractionType.LINE) == 0
+    )
+    assert parametrized_packet.status == PacketStatus.EMITTED
+
+
+@pytest.mark.parametrize("relativity", [Relativity.PARTIAL, Relativity.FULL])
+def test_disabled_electron_scattering_ignores_electron_opacity(
+    relativity: Relativity,
+    parametrized_packet: RPacket,
+    homologous_radial_1d_geometry: NumbaHomologousRadial1DGeometry,
+    classic_opacity_state: OpacityStateNumba,
+    bulk_estimators: EstimatorsBulk,
+    line_estimators: EstimatorsLine,
+    continuum_estimators: EstimatorsContinuum,
+    set_seed_fixture: Callable[[int], None],
+) -> None:
+    """Claim: with electron scattering disabled, electron-opaque ejecta are transparent.
+
+    Regime: homologous ejecta with zero line tau and lines blueward of the
+    sweep; the electron density gives the first shell an electron optical
+    depth of about 100 across its 1e14 cm width. Verification: no Thomson
+    events and an escaping packet, where enabled scattering would scatter with
+    probability 1 - exp(-100); exact counts need no tolerance.
+    """
+    geometry = homologous_radial_1d_geometry
+    opacity = classic_opacity_state
+    opacity.electron_density[:] = 100.0 / (1.0e14 * SIGMA_THOMSON)
+    opacity.tau_sobolev[:] = 0.0
+    opacity.line_list_nu[:] = [1.0e16, 9.0e15]
+    resolved = resolve_transport_kernel(
+        TransportPhysics(
+            Kinematics.HOMOLOGOUS,
+            relativity,
+            LineInteraction.SCATTER,
+            False,
+            False,
+        ),
+        geometry,
+    )
+    tracker = TrackerFull(16, 2)
+    set_seed_fixture(1963)
+    resolved.packet_propagator(
+        parametrized_packet,
+        geometry,
+        opacity,
+        resolved.numba_physics,
+        bulk_estimators,
+        line_estimators,
+        continuum_estimators,
+        tracker,
+    )
+    tracker.finalize()
+
+    assert (
+        np.count_nonzero(
+            tracker.interaction_type == InteractionType.ESCATTERING
+        )
+        == 0
+    )
+    assert parametrized_packet.status == PacketStatus.EMITTED
 
 
 class _RecordingTracker:

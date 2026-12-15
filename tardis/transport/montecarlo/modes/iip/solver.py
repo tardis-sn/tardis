@@ -18,9 +18,6 @@ from tardis.transport.montecarlo.configuration.base import (
 from tardis.transport.montecarlo.estimators.mc_rad_field_solver import (
     MCRadiationFieldPropertiesSolver,
 )
-from tardis.transport.montecarlo.kernels.configuration_enums import (
-    LineInteractionType,
-)
 from tardis.transport.montecarlo.montecarlo_transport_state import (
     MonteCarloTransportState,
 )
@@ -107,21 +104,18 @@ class MCTransportSolverIIP(HDFWriterMixin):
 
         Temporary until the solver receives explicit physics. IIP transport
         always uses full relativity and continuum processes. The line
-        interaction is read from the Monte Carlo configuration, with the
-        legacy disable-line-scattering flag selecting no line interactions.
+        interaction is the solver's configured one, with the legacy
+        disable-line-scattering flag selecting no line interactions.
 
         Returns
         -------
         TransportPhysics
             Homologous, full-relativity transport selections with continuum.
         """
-        configuration = self.montecarlo_configuration
-        if configuration.DISABLE_LINE_SCATTERING:
+        if self.montecarlo_configuration.DISABLE_LINE_SCATTERING:
             line_interaction = LineInteraction.NONE
         else:
-            line_interaction = LineInteraction[
-                LineInteractionType(configuration.LINE_INTERACTION_TYPE).name
-            ]
+            line_interaction = LineInteraction(self.line_interaction_type)
         return TransportPhysics(
             Kinematics.HOMOLOGOUS,
             Relativity.FULL,
