@@ -16,11 +16,8 @@ from tardis.transport.montecarlo.configuration.base import (
 from tardis.transport.montecarlo.estimators.mc_rad_field_solver import (
     MCRadiationFieldPropertiesSolver,
 )
-from tardis.transport.montecarlo.modes.classic.packet_propagation import (
-    packet_propagation,
-)
-from tardis.transport.montecarlo.modes.montecarlo_transport import (
-    montecarlo_transport,
+from tardis.transport.montecarlo.kernels.configuration_enums import (
+    LineInteractionType,
 )
 from tardis.transport.montecarlo.montecarlo_transport_state import (
     MonteCarloTransportState,
@@ -34,6 +31,13 @@ from tardis.transport.montecarlo.packets.trackers.tracker_full_util import (
 from tardis.transport.montecarlo.packets.trackers.tracker_last_interaction_util import (
     generate_tracker_last_interaction_list,
     trackers_last_interaction_to_df,
+)
+from tardis.transport.montecarlo.physics import (
+    Kinematics,
+    LineInteraction,
+    Relativity,
+    TransportPhysics,
+    resolve_transport_kernel,
 )
 from tardis.transport.montecarlo.progress_bars import (
     refresh_packet_pbar,
@@ -88,6 +92,38 @@ class MCTransportSolverClassic(HDFWriterMixin):
         # set up logger based on config
         mc_tracker.DEBUG_MODE = debug_packets
         mc_tracker.BUFFER = logger_buffer
+
+    @property
+    def physics(self) -> TransportPhysics:
+        """
+        Transport physics read from the Monte Carlo configuration.
+
+        Temporary until the solver receives explicit physics. The legacy
+        disable-line-scattering flag selects no line interactions, and
+        electron scattering stays enabled, as the legacy disable flag never
+        reached transport.
+
+        Returns
+        -------
+        TransportPhysics
+            Homologous, line-only transport selections.
+        """
+        configuration = self.montecarlo_configuration
+        if configuration.DISABLE_LINE_SCATTERING:
+            line_interaction = LineInteraction.NONE
+        else:
+            line_interaction = LineInteraction[
+                LineInteractionType(configuration.LINE_INTERACTION_TYPE).name
+            ]
+        return TransportPhysics(
+            Kinematics.HOMOLOGOUS,
+            Relativity.FULL
+            if configuration.ENABLE_FULL_RELATIVITY
+            else Relativity.PARTIAL,
+            line_interaction,
+            True,
+            False,
+        )
 
     def initialize_transport_state(
         self,
@@ -202,15 +238,17 @@ class MCTransportSolverClassic(HDFWriterMixin):
         if show_progress_bars:
             reset_packet_pbar(number_of_rpackets)
 
-        estimators_bulk, estimators_line = montecarlo_transport(
+        resolved_kernel = resolve_transport_kernel(
+            self.physics, transport_state.geometry_state_numba
+        )
+        estimators_bulk, estimators_line, _ = resolved_kernel.driver(
             transport_state.packet_collection,
             transport_state.geometry_state_numba,
-            transport_state.time_explosion.cgs.value,
             transport_state.opacity_state_numba,
-            self.montecarlo_configuration,
+            resolved_kernel.numba_physics,
             trackers_list,
-            show_progress_bars=show_progress_bars,
-            packet_propagation_function=packet_propagation,
+            show_progress_bars,
+            resolved_kernel.packet_propagator,
         )
 
         # Attach estimators to transport state

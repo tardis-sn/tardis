@@ -30,11 +30,15 @@ from tardis.transport.montecarlo.estimators.estimators_line import (
 )
 from tardis.transport.montecarlo.kernels.configuration_enums import (
     LineInteractionType,
+    RelativityType,
+)
+from tardis.transport.montecarlo.kernels.driver import (
+    propagate_homologous_packet,
+)
+from tardis.transport.montecarlo.kernels.numba_transport_physics import (
+    NumbaTransportPhysics,
 )
 from tardis.transport.montecarlo.macro_atom import MacroAtomTransitionType
-from tardis.transport.montecarlo.modes.classic.packet_propagation import (
-    packet_propagation as propagate_classic,
-)
 from tardis.transport.montecarlo.modes.iip.packet_propagation import (
     packet_propagation as propagate_iip,
 )
@@ -153,15 +157,20 @@ def zero_continuum_transport_batches() -> NDArray[np.float64]:
                 tracker = TrackerFull(32, 2)
                 set_numba_seed(seed)
                 if mode_idx == 0:
-                    propagate_classic(
+                    propagate_homologous_packet(
                         packet,
                         geometry,
-                        time_explosion,
                         opacity,
+                        NumbaTransportPhysics(
+                            RelativityType.FULL,
+                            LineInteractionType.MACROATOM,
+                            True,
+                            False,
+                        ),
                         bulk,
                         line,
+                        continuous,
                         tracker,
-                        configuration,
                     )
                 else:
                     propagate_iip(
