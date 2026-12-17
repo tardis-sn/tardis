@@ -30,7 +30,7 @@ jobs:
           ref: ${{ github.event.client_payload.pull_request.head.sha }}
 
       - name: Setup LFS
-        uses: ./.github/actions/setup_lfs
+        uses: tardis-sn/tardis-actions/setup-lfs@main
 
       - name: Setup environment
         uses: tardis-sn/tardis-actions/setup-env@main

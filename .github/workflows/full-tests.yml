@@ -33,7 +33,7 @@ concurrency:
 jobs:
   test-cache:
     if: github.repository_owner == 'tardis-sn' && contains(github.event.pull_request.labels.*.name, 'full-tests')
-    uses: ./.github/workflows/lfs-cache.yml
+    uses: tardis-sn/tardis-actions/.github/workflows/lfs-cache.yml@main
     with:
       atom-data-sparse: false
       regression-data-repo: tardis-sn/tardis-regression-data
