@@ -23,7 +23,7 @@ env:
 
 jobs:
   test-cache:
-    uses: ./.github/workflows/lfs-cache.yml
+    uses: atharva-2001/github_action_setup_lfs/.github/workflows/lfs-cache.yml@tardis-actions-consolidation
     with:
       atom-data-sparse: true
       regression-data-repo: tardis-sn/tardis-regression-data
@@ -51,25 +51,12 @@ jobs:
         with:
           path: tardis-source
 
-      - name: Download Lock File
-        run:  wget -q https://raw.githubusercontent.com/tardis-sn/stardis/main/conda-${{ matrix.label }}.lock
-        shell: bash
-
-      - name: Generate Cache Key
-        run: | 
-          file_hash=$(cat conda-${{ matrix.label }}.lock | shasum -a 256 | cut -d' ' -f1)
-          echo "file_hash=$file_hash" >> "${GITHUB_OUTPUT}"
-        id: cache-environment-key
-        shell: bash
-        
-      - uses: mamba-org/setup-micromamba@v3
+      - name: Setup environment
+        uses: atharva-2001/github_action_setup_lfs/setup-env@tardis-actions-consolidation
         with:
-          environment-file: conda-${{ matrix.label }}.lock
-          cache-environment-key: ${{ steps.cache-environment-key.outputs.file_hash }}
-          cache-downloads-key: ${{ steps.cache-environment-key.outputs.file_hash }}
+          os-label: ${{ matrix.label }}
+          lock-file-url-prefix: https://raw.githubusercontent.com/tardis-sn/stardis/main
           environment-name: stardis
-          cache-environment: true
-          cache-downloads: true
         
       - name: Install tardis
         id: install-tardis
@@ -82,7 +69,7 @@ jobs:
           pip install -e .[test]
 
       - name: Setup atom data
-        uses: ./tardis-source/.github/actions/setup_lfs
+        uses: atharva-2001/github_action_setup_lfs/setup-lfs@tardis-actions-consolidation
         with:
           atom-data-sparse: true
           regression-data-repo: tardis-sn/tardis-regression-data
