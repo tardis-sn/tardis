@@ -14,4 +14,4 @@ on:
 
 jobs:
   clean:
-    uses: tardis-sn/tardis-actions/.github/workflows/clean-docs.yml@main
+    uses: atharva-2001/github_action_setup_lfs/.github/workflows/clean-docs.yml@tardis-actions-consolidation

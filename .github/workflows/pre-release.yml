@@ -15,7 +15,7 @@ defaults:
 
 jobs:
   zenodo:
-    uses: tardis-sn/tardis-actions/.github/workflows/zenodo.yml@main
+    uses: atharva-2001/github_action_setup_lfs/.github/workflows/zenodo.yml@tardis-actions-consolidation
     secrets: inherit
 
   pip_tests:

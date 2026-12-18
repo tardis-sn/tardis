@@ -37,7 +37,7 @@ defaults:
 
 jobs:
   test-cache:
-    uses: tardis-sn/tardis-actions/.github/workflows/lfs-cache.yml@main
+    uses: atharva-2001/github_action_setup_lfs/.github/workflows/lfs-cache.yml@tardis-actions-consolidation
     with:
       atom-data-sparse: true
       regression-data-repo: tardis-sn/tardis-regression-data
@@ -96,12 +96,12 @@ jobs:
         if: github.event_name == 'pull_request'
 
       - name: Setup LFS
-        uses: tardis-sn/tardis-actions/setup-lfs@main
+        uses: atharva-2001/github_action_setup_lfs/setup-lfs@tardis-actions-consolidation
         with:
           atom-data-sparse: true
 
       - name: Setup environment
-        uses: tardis-sn/tardis-actions/setup-env@main
+        uses: atharva-2001/github_action_setup_lfs/setup-env@tardis-actions-consolidation
         with:
           os-label: linux-64
           lockfile-path: ./conda-linux-64.lock

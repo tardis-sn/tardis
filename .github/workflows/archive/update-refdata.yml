@@ -30,10 +30,10 @@ jobs:
           ref: ${{ github.event.client_payload.pull_request.head.sha }}
 
       - name: Setup LFS
-        uses: tardis-sn/tardis-actions/setup-lfs@main
+        uses: atharva-2001/github_action_setup_lfs/setup-lfs@tardis-actions-consolidation
 
       - name: Setup environment
-        uses: tardis-sn/tardis-actions/setup-env@main
+        uses: atharva-2001/github_action_setup_lfs/setup-env@tardis-actions-consolidation
         with:
           os-label: ${{ matrix.label }}
 
