@@ -14,5 +14,5 @@ permissions:
 
 jobs:
   publish:
-    uses: atharva-2001/github_action_setup_lfs/.github/workflows/publish-docs.yml@tardis-actions-consolidation
+    uses: tardis-sn/tardis-actions/.github/workflows/publish-docs.yml@main
     secrets: inherit

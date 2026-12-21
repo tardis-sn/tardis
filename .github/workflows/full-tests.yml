@@ -33,7 +33,7 @@ concurrency:
 jobs:
   test-cache:
     if: github.repository_owner == 'tardis-sn' && contains(github.event.pull_request.labels.*.name, 'full-tests')
-    uses: atharva-2001/github_action_setup_lfs/.github/workflows/lfs-cache.yml@tardis-actions-consolidation
+    uses: tardis-sn/tardis-actions/.github/workflows/lfs-cache.yml@main
     with:
       atom-data-sparse: false
       regression-data-repo: tardis-sn/tardis-regression-data
@@ -49,7 +49,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup LFS
-        uses: atharva-2001/github_action_setup_lfs/setup-lfs@tardis-actions-consolidation
+        uses: tardis-sn/tardis-actions/setup-lfs@main
 
       - name: Setup Environment
         uses: mamba-org/setup-micromamba@v3

@@ -21,7 +21,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       inputs.called-from-pre-release == true ||
       (startsWith(github.head_ref, 'pre-release-20') && github.event.pull_request.merged == true)
-    uses: atharva-2001/github_action_setup_lfs/.github/workflows/release.yml@tardis-actions-consolidation
+    uses: tardis-sn/tardis-actions/.github/workflows/release.yml@main
     with:
       project-name: TARDIS
       concept-doi: "592480"

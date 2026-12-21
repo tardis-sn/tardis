@@ -23,7 +23,7 @@ env:
 
 jobs:
   test-cache:
-    uses: atharva-2001/github_action_setup_lfs/.github/workflows/lfs-cache.yml@tardis-actions-consolidation
+    uses: tardis-sn/tardis-actions/.github/workflows/lfs-cache.yml@main
     with:
       atom-data-sparse: true
       regression-data-repo: tardis-sn/tardis-regression-data
@@ -52,7 +52,7 @@ jobs:
           path: tardis-source
 
       - name: Setup environment
-        uses: atharva-2001/github_action_setup_lfs/setup-env@tardis-actions-consolidation
+        uses: tardis-sn/tardis-actions/setup-env@main
         with:
           os-label: ${{ matrix.label }}
           lock-file-url-prefix: https://raw.githubusercontent.com/tardis-sn/stardis/main
@@ -69,7 +69,7 @@ jobs:
           pip install -e .[test]
 
       - name: Setup atom data
-        uses: atharva-2001/github_action_setup_lfs/setup-lfs@tardis-actions-consolidation
+        uses: tardis-sn/tardis-actions/setup-lfs@main
         with:
           atom-data-sparse: true
           regression-data-repo: tardis-sn/tardis-regression-data

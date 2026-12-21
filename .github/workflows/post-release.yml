@@ -11,11 +11,11 @@ on:
 
 jobs:
   changelog:
-    uses: atharva-2001/github_action_setup_lfs/.github/workflows/changelog.yml@tardis-actions-consolidation
+    uses: tardis-sn/tardis-actions/.github/workflows/changelog.yml@main
     secrets: inherit
 
   citation:
-    uses: atharva-2001/github_action_setup_lfs/.github/workflows/citation.yml@tardis-actions-consolidation
+    uses: tardis-sn/tardis-actions/.github/workflows/citation.yml@main
     with:
       concept-doi: "592480"
 
