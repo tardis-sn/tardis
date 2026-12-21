@@ -43,43 +43,7 @@ jobs:
       regression-data-repo: tardis-sn/tardis-regression-data
 
   check-for-changes:
-    runs-on: ubuntu-latest
-    if: ${{ !github.event.pull_request.draft }}
-    outputs:
-      trigger-check-outcome: ${{ steps.trigger_check.outcome }}
-      docs-check-outcome: ${{ steps.docs_check.outcome }}
-    steps:
-      - uses: actions/checkout@v6
-        if: github.event_name != 'pull_request'
-
-      - name: Checkout pull/${{ github.event.number }}
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-        if: github.event_name == 'pull_request'
-
-      - name: Check for trigger by push event, manual dispatch, build-docs label on a PR
-        id: trigger_check
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'build-docs')
-        run: |
-          echo "Building docs as a test."
-          exit 0
-        continue-on-error: true
-
-      - name: Check for changes in documentation
-        run: |
-          if git diff origin/master..."$(git rev-parse --abbrev-ref HEAD)" --name-only | cat | grep '^docs/' | grep -q .; then
-              num_files=$(git diff --name-only origin/master...HEAD | grep '^docs/' | wc -l)
-              echo "Changes found in documentation files: $num_files"
-              exit 0
-          else
-              echo "No changes found in documentation files - will stop running the pipeline."
-              exit 1
-          fi
-        id: docs_check
-        if: steps.trigger_check.outcome != 'success'
-        continue-on-error: true
+    uses: atharva-2001/github_action_setup_lfs/.github/workflows/docs-check-for-changes.yml@tardis-actions-consolidation
 
   build-docs:
     runs-on: ubuntu-latest
