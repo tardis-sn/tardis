@@ -15,40 +15,8 @@ defaults:
 
 jobs:
   zenodo:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          repository: tardis-sn/tardis_zenodo
-          token: ${{ secrets.BOT_TOKEN }}
-
-      - name: Wait for Zenodo webhook
-        run: sleep 180
-
-      - name: Setup environment
-        uses: tardis-sn/tardis-actions/setup-env@main
-        with:
-          os-label: "linux-64"
-          lockfile-path: ./conda-linux-64.lock
-
-      - name: Dump Secret Key
-        run: echo "$KEY_SECRET_JSON" > key_secret.json
-        env:
-          KEY_SECRET_JSON: ${{ secrets.ZENODO_KEY_SECRET_JSON }}
-
-      - name: Run Notebook
-        run: jupyter nbconvert gather_data.ipynb --to html --execute --ExecutePreprocessor.timeout=6000
-
-      - name: Run Notebook (allow errors)
-        run: jupyter nbconvert gather_data.ipynb --to html --execute --ExecutePreprocessor.timeout=6000 --allow-errors
-        if: failure()
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: zenodo_json
-          path: .zenodo.json
-          if-no-files-found: warn
-          include-hidden-files: true
+    uses: tardis-sn/tardis-actions/.github/workflows/zenodo.yml@main
+    secrets: inherit
 
   pip_tests:
     uses: ./.github/workflows/tests.yml

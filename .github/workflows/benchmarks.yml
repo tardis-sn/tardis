@@ -30,7 +30,7 @@ defaults:
 
 jobs:
   test-cache:
-    uses: ./.github/workflows/lfs-cache.yml
+    uses: tardis-sn/tardis-actions/.github/workflows/lfs-cache.yml@main
     with:
       atom-data-sparse: false
       regression-data-repo: tardis-sn/tardis-regression-data
@@ -62,7 +62,7 @@ jobs:
         if: github.event_name == 'pull_request'
 
       - name: Setup LFS
-        uses: ./.github/actions/setup_lfs
+        uses: tardis-sn/tardis-actions/setup-lfs@main
         with:
           atom-data-sparse: true
 

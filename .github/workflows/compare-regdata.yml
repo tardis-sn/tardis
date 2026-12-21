@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   test-cache:
-    uses: ./.github/workflows/lfs-cache.yml
+    uses: tardis-sn/tardis-actions/.github/workflows/lfs-cache.yml@main
     if: contains(github.event.pull_request.labels.*.name, 'run-regression-comparison')
     with:
       atom-data-sparse: false
@@ -116,7 +116,7 @@ jobs:
           path: tardisbase
 
       - name: Setup LFS
-        uses: ./.github/actions/setup_lfs
+        uses: tardis-sn/tardis-actions/setup-lfs@main
 
       - name: Setup environment
         uses: tardis-sn/tardis-actions/setup-env@main
