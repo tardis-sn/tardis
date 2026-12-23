@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 from numpy.testing import assert_allclose
-from pandas.testing import assert_index_equal
+from pandas.testing import assert_frame_equal, assert_index_equal
 from tardisbase.testing.regression_data.regression_data import RegressionData
 
 from tardis.transport.montecarlo.progress_bars import (
@@ -55,6 +57,39 @@ def test_he_workflow_initializes_packet_progress_bar(
 
     assert packet_pbar.total == run_params["number_of_packets"]
     assert packet_pbar.n == run_params["number_of_packets"]
+
+
+def test_he_workflow_resumes_checkpoint(
+    he_workflow_instance_session: TARDISHEWorkflow,
+    he_workflow_minimal_run_params: dict[str, object],
+    tmp_path: Path,
+) -> None:
+    """Verify restart at the final workflow boundary.
+
+    Claim: A completed checkpoint restores the packets and every output
+    accumulated before it, and a checkpoint from a different packet seed is
+    rejected.
+    Regime: Ten packets with detailed opacity for each ejecta configuration.
+    Verification: The resumed run has no remaining intervals, so every
+    output must equal the original exactly. Changing only the seed must
+    produce an input mismatch.
+    """
+    params = he_workflow_minimal_run_params | {"number_of_packets": 10}
+    checkpoint = tmp_path / "gamma.npz"
+    original = he_workflow_instance_session.run(
+        **params, checkpoint_path=checkpoint
+    )
+    resumed = he_workflow_instance_session.run(
+        **params, checkpoint_path=checkpoint, resume=True
+    )
+    for field in original.hdf_properties:
+        assert_frame_equal(
+            getattr(resumed, field), getattr(original, field), check_exact=True
+        )
+    with pytest.raises(ValueError, match="does not match"):
+        he_workflow_instance_session.run(
+            **(params | {"seed": 1994}), checkpoint_path=checkpoint, resume=True
+        )
 
 
 @pytest.mark.parametrize(

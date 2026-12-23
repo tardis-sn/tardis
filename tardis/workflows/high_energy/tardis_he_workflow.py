@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 
 import astropy.units as u
 import numpy as np
@@ -112,6 +113,8 @@ class TARDISHEWorkflow:
         fp: float,
         spectrum_bins: int,
         grey_opacity: float = -1,
+        checkpoint_path: Path | None = None,
+        resume: bool = False,
     ) -> TARDISHEWorkflowResult:
         """Run the high-energy transport simulation.
 
@@ -135,6 +138,11 @@ class TARDISHEWorkflow:
             Number of points in the escaping photon energy grid.
         grey_opacity : float
             Grey opacity in cm²/g. A negative value selects detailed opacity.
+        checkpoint_path : pathlib.Path, optional
+            File to update at each solved high-energy boundary.
+        resume : bool, optional
+            Resume from saved packets with the original model and parameters.
+            Diagnostics and estimators start at the saved boundary.
 
         Returns
         -------
@@ -219,7 +227,9 @@ class TARDISHEWorkflow:
             estimators=estimators,
         )
         transport_solver = HighEnergyTransportSolver(transport_state)
-        solved_state = transport_solver.solve()
+        solved_state = transport_solver.solve(
+            checkpoint_path=checkpoint_path, resume=resume
+        )
         refresh_packet_pbar()
         return TARDISHEWorkflowResult.from_transport(
             solved_state,

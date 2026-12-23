@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 
 import astropy.units as u
 import numpy as np
@@ -7,6 +8,7 @@ from numpy.typing import NDArray
 from tardisbase.testing.regression_data.regression_data import RegressionData
 
 import tardis.energy_input.transport.gamma_packet_loop as gamma_packet_loop
+import tardis.energy_input.transport.high_energy_transport_solver as high_energy_transport_solver
 from tardis.conftest import sync_ndarray_assert_allclose
 from tardis.energy_input.transport.gamma_packet_loop import (
     HighEnergyThreadEstimators,
@@ -28,6 +30,9 @@ from tardis.energy_input.transport.gamma_ray_interactions import (
 from tardis.energy_input.transport.GXPacket import (
     GXPacket,
     GXPacketStatus,
+)
+from tardis.energy_input.transport.high_energy_checkpoint import (
+    save_high_energy_checkpoint,
 )
 from tardis.energy_input.transport.high_energy_state import (
     HighEnergyState,
@@ -55,6 +60,7 @@ from tardis.transport.montecarlo.packets.packet_collections import (
     GX_PACKET_FIELDS,
     GXPacketCollection,
 )
+from tardis.transport.time_dependence import TransportBoundary
 from tardis.transport.time_grid import TransportTimeGrid
 
 RTOL = 1.0e-12
@@ -1115,6 +1121,49 @@ def transparent_two_step_transport_solver(
     )
 
 
+@pytest.fixture
+def first_step_checkpoint(
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> Path:
+    """Interrupt a transparent run just after saving its first boundary.
+
+    Parameters
+    ----------
+    transparent_two_step_transport_solver : HighEnergyTransportSolver
+        Two-interval transport with one packet emitted per interval.
+    monkeypatch : pytest.MonkeyPatch
+        Temporarily stop the solve after the real checkpoint write.
+    tmp_path : pathlib.Path
+        Directory for the saved packet archive.
+
+    Returns
+    -------
+    pathlib.Path
+        Checkpoint at the first solved boundary.
+    """
+
+    def interrupt_after_save(
+        path: Path, boundary: TransportBoundary[HighEnergyState]
+    ) -> None:
+        """Save the boundary before simulating an interrupted solve."""
+        save_high_energy_checkpoint(path, boundary)
+        raise InterruptedError("Stopped after saving the first boundary")
+
+    checkpoint = tmp_path / "boundary.npz"
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            high_energy_transport_solver,
+            "save_high_energy_checkpoint",
+            interrupt_after_save,
+        )
+        with pytest.raises(InterruptedError, match="Stopped after saving"):
+            transparent_two_step_transport_solver.solve(checkpoint)
+    return checkpoint
+
+
+@pytest.mark.usefixtures("first_step_checkpoint")
 def test_high_energy_step_admits_packets_at_their_emission_interval(
     transparent_two_step_transport_solver: HighEnergyTransportSolver,
 ) -> None:
@@ -1131,9 +1180,6 @@ def test_high_energy_step_admits_packets_at_their_emission_interval(
     exactly to detect early admission or premature termination.
     """
     transport_solver = transparent_two_step_transport_solver
-    assert transport_solver.state_advancer.advance_step(
-        transport_solver._time_step_solver.solve
-    )
     assert transport_solver.boundary_idx == 1
     packets = transport_solver.transport_state.packet_collection
     np.testing.assert_array_equal(packets.rng_draw_counts, [0, 1])
@@ -1178,6 +1224,163 @@ def test_high_energy_escape_tally_uses_escape_interval(
         rtol=1e-15,  # Allow roundoff from dividing before reduction.
         atol=0.0,
         err_msg="Escaped photons were not counted in the interval where they escaped",
+    )
+
+
+def test_high_energy_census_preserves_analytic_free_flight_position(
+    first_step_checkpoint: Path,
+) -> None:
+    """Verify the distance traveled to a time boundary.
+
+    Claim: A censused photon has advanced by c times the elapsed lab time.
+    Regime: A 1000 keV photon travels radially outward from 1e14 cm for
+    10 s through a transparent shell without reaching its outer boundary.
+    Verification: Compare the checkpoint clock exactly and the position to
+    the analytic displacement r0 + c * 10 s. Relative tolerance 1e-15 covers
+    roundoff from the float64 multiplication and addition. The transverse
+    components must remain exactly zero.
+    """
+    with np.load(first_step_checkpoint, allow_pickle=False) as archive:
+        assert archive["time_start"][1] == 120010.0  # seconds
+        # One multiplication and addition in float64. Allow a few ULPs.
+        np.testing.assert_allclose(
+            archive["location"][:, 1],
+            [1.0e14 + 10.0 * C_CGS, 0.0, 0.0],
+            rtol=1e-15,
+            atol=0.0,
+            err_msg="The censused packet did not travel one light flight to the boundary",
+        )
+
+
+def test_high_energy_census_preserves_consumed_random_draw(
+    first_step_checkpoint: Path,
+) -> None:
+    """Verify the RNG position saved at census.
+
+    Claim: The early photon consumes one optical-depth draw before census.
+    Regime: One admitted packet with seed 1963 reaches the time boundary
+    without an interaction in the transparent first interval.
+    Verification: The saved counts must be exactly zero for the pending
+    photon and one for the admitted photon, which samples optical depth
+    once and has no interactions in this interval. This catches omitted
+    draws, extra draws, and counts written to the wrong packet.
+    """
+    with np.load(first_step_checkpoint, allow_pickle=False) as archive:
+        assert set(archive.files) == {
+            "schema_version",
+            "tardis_version",
+            "numba_threads",
+            "boundary_idx",
+            "time_boundaries",
+            "effective_times",
+            "energy_bins",
+            "tracker_records",
+            "estimator_energy_out",
+            "estimator_energy_out_cosi",
+            "estimator_energy_deposited_gamma",
+            "estimator_total_energy",
+            "estimator_energy_deposition_estimator",
+            "location",
+            "direction",
+            "energy_rf",
+            "energy_cmf",
+            "nu_rf",
+            "nu_cmf",
+            "status",
+            "shell",
+            "time_start",
+            "time_index",
+            "source_isotopes",
+            "packet_seeds",
+            "rng_draw_counts",
+        }
+        np.testing.assert_array_equal(archive["rng_draw_counts"], [0, 1])
+
+
+def test_high_energy_step_checkpoint_continuation_is_bitwise_identical(
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
+    first_step_checkpoint: Path,
+    set_seed_fixture: Callable[[int], None],
+) -> None:
+    """Verify bitwise reproducibility across a checkpoint.
+
+    Claim: Saving and restoring at the first boundary preserves the solved
+    state and its continuation.
+    Regime: A 1000 keV packet crosses a transparent first step. The grey
+    optical depth to escape in the second step is about 0.2.
+    Verification: The seed's second optical-depth draw is about 0.77, so
+    the packet escapes. Repeating the first draw (about 0.044) absorbs it.
+    Compare the estimator arrays and packet records exactly after restarting.
+    """
+    transport_solver = transparent_two_step_transport_solver
+    state = transport_solver.transport_state
+    opacity = state.opacity_state_numba
+    opacity.mass_density[0, :] = [0.0, 1.2e-15]  # g/cm³
+    state.opacity_state_numba = opacity._replace(grey_opacity=1.0)
+    transport_solver.solve()
+    expected_estimators = transport_solver.transport_state.estimators.copy()
+    expected_records = (
+        transport_solver.transport_state.packet_tracker.records.copy()
+    )
+    assert expected_records[1, 1] == GXPacketStatus.ESCAPED
+    # Deliberately set a different ambient RNG position for the restarted step.
+    set_seed_fixture(1963)
+    transport_solver.solve(first_step_checkpoint, resume=True)
+    assert transport_solver.boundary_idx == 2
+    for actual, expected in zip(
+        transport_solver.transport_state.estimators,
+        expected_estimators,
+        strict=True,
+    ):
+        np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(
+        transport_solver.transport_state.packet_tracker.records,
+        expected_records,
+    )
+
+
+def test_high_energy_checkpoint_rejects_changed_boundary(
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
+    first_step_checkpoint: Path,
+) -> None:
+    """Reject a restart that changes the time of the saved boundary.
+
+    Claim: A saved live packet can resume only at its saved lab-frame time.
+    Regime: One live packet at 120010 s with the original seeds and emission
+    intervals. Move the boundary to 120020 s before restoring.
+    Verification: Require a time mismatch error before advancing transport.
+    The 10 s difference is exact.
+    """
+    transport_solver = transparent_two_step_transport_solver
+    transport_solver.transport_state.time_grid.boundaries[1] = 120020.0
+    with pytest.raises(ValueError, match=r"checkpoint.*time boundary"):
+        transport_solver.solve(first_step_checkpoint, resume=True)
+
+
+def test_high_energy_checkpoint_records_terminal_status(
+    transparent_two_step_transport_solver: HighEnergyTransportSolver,
+    tmp_path: Path,
+) -> None:
+    """Record the final packet status consistently in output and checkpoint.
+
+    Claim: Packets still in flight at the final boundary have status END.
+    Regime: Two outward packets in a transparent shell. Shorten the second
+    step to 10 s so neither can reach the outer boundary.
+    Verification: Require END exactly in both diagnostics and saved status
+    arrays based on the known light-flight distance. The requested path has
+    no suffix, and its archive must contain the second boundary's results.
+    """
+    transport_solver = transparent_two_step_transport_solver
+    grid = transport_solver.transport_state.time_grid
+    grid.boundaries[-1] = 120020.0
+    grid.effective_times[-1] = 120015.0
+    checkpoint = tmp_path / "final"
+    transport_state = transport_solver.solve(checkpoint)
+    with np.load(checkpoint, allow_pickle=False) as archive:
+        assert archive["boundary_idx"].item() == 2
+        np.testing.assert_array_equal(archive["status"], GXPacketStatus.END)
+    np.testing.assert_array_equal(
+        transport_state.packet_tracker.records[:, 1], GXPacketStatus.END
     )
 
 
@@ -1230,6 +1433,7 @@ def test_high_energy_step_rejects_invalid_tally_without_commit(
     high_energy_opacity: HighEnergyOpacityState,
     high_energy_bins: NDArray[np.float64],
     high_energy_estimators: HighEnergyEstimators,
+    tmp_path: Path,
 ) -> None:
     """Verify rollback after a failed tally check.
 
@@ -1237,8 +1441,8 @@ def test_high_energy_step_rejects_invalid_tally_without_commit(
     Regime: One transparent flight with a deliberately nonfinite entry in
     the step's total deposition tally.
     Verification: Require the expected validation error and compare the
-    boundary index, estimators, diagnostics, and packet arrays before and
-    after the attempt. Exact equality detects a partial
+    boundary index, estimators, diagnostics, packet arrays, and checkpoint
+    bytes before and after the attempt. Exact equality detects a partial
     commit.
     """
     high_energy_estimators.total_energy[0, 0] = np.nan
@@ -1252,18 +1456,18 @@ def test_high_energy_step_rejects_invalid_tally_without_commit(
             estimators=high_energy_estimators,
         ),
     )
+    checkpoint = tmp_path / "boundary.npz"
+    save_high_energy_checkpoint(
+        checkpoint, transport_solver.state_advancer.boundary
+    )
+    original = checkpoint.read_bytes()
     original_estimators = transport_solver.transport_state.estimators.copy()
     original_records = (
         transport_solver.transport_state.packet_tracker.records.copy()
     )
 
-    original_packets = {
-        field: getattr(gamma_packet_collection, field).copy()
-        for field in GX_PACKET_FIELDS
-    }
-
     with pytest.raises(ValueError, match="Nonfinite high-energy tally"):
-        transport_solver.solve()
+        transport_solver.solve(checkpoint)
 
     assert transport_solver.boundary_idx == 0
     for actual, expected in zip(
@@ -1276,6 +1480,10 @@ def test_high_energy_step_rejects_invalid_tally_without_commit(
         transport_solver.transport_state.packet_tracker.records,
         original_records,
     )
-    packets = transport_solver.transport_state.packet_collection
-    for field, expected in original_packets.items():
-        np.testing.assert_array_equal(getattr(packets, field), expected)
+    assert checkpoint.read_bytes() == original
+    with np.load(checkpoint, allow_pickle=False) as archive:
+        packets = transport_solver.transport_state.packet_collection
+        for field in GX_PACKET_FIELDS:
+            np.testing.assert_array_equal(
+                getattr(packets, field), archive[field]
+            )
