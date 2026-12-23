@@ -15,7 +15,6 @@ from tardis.energy_input.transport.gamma_ray_interactions import (
 )
 from tardis.energy_input.transport.GXPacket import (
     GXPacket,
-    GXPacketCollection,
     GXPacketStatus,
 )
 from tardis.energy_input.util import (
@@ -37,6 +36,9 @@ from tardis.opacities.opacities import (
 from tardis.transport.montecarlo import njit_dict, njit_dict_no_parallel
 from tardis.transport.montecarlo.modes.montecarlo_transport import (
     update_packet_progress,
+)
+from tardis.transport.montecarlo.packets.packet_collections import (
+    GXPacketCollection,
 )
 
 # gets us to within 2e-14 relative error on the angular distribution compared to 256 points

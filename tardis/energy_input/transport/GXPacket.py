@@ -1,6 +1,5 @@
 from enum import IntEnum
 
-import numba as nb
 import numpy as np
 from numba import float64, int64
 from numba.experimental import jitclass
@@ -76,51 +75,3 @@ class GXPacket:
             + self.location[1] ** 2.0
             + self.location[2] ** 2.0
         )
-
-
-@jitclass
-class GXPacketCollection:
-    """
-    Gamma-ray packet collection
-    """
-
-    location: nb.float64[:, :]  # type: ignore[misc]
-    direction: nb.float64[:, :]  # type: ignore[misc]
-    energy_rf: nb.float64[:]  # type: ignore[misc]
-    energy_cmf: nb.float64[:]  # type: ignore[misc]
-    nu_rf: nb.float64[:]  # type: ignore[misc]
-    nu_cmf: nb.float64[:]  # type: ignore[misc]
-    status: nb.int64[:]  # type: ignore[misc]
-    shell: nb.int64[:]  # type: ignore[misc]
-    time_start: nb.float64[:]  # type: ignore[misc]
-    time_index: nb.int64[:]  # type: ignore[misc]
-    source_isotopes: nb.types.UnicodeCharSeq(16)[:]  # type: ignore[misc]
-    packet_seeds: nb.int64[:]  # type: ignore[misc]
-
-    def __init__(
-        self,
-        location: np.ndarray,
-        direction: np.ndarray,
-        energy_rf: np.ndarray,
-        energy_cmf: np.ndarray,
-        nu_rf: np.ndarray,
-        nu_cmf: np.ndarray,
-        status: np.ndarray,
-        shell: np.ndarray,
-        time_start: np.ndarray,
-        time_index: np.ndarray,
-        source_isotopes: np.ndarray,
-        packet_seeds: np.ndarray,
-    ) -> None:
-        self.location = location
-        self.direction = direction
-        self.energy_rf = energy_rf
-        self.energy_cmf = energy_cmf
-        self.nu_rf = nu_rf
-        self.nu_cmf = nu_cmf
-        self.status = status
-        self.shell = shell
-        self.time_start = time_start
-        self.time_index = time_index
-        self.source_isotopes = source_isotopes
-        self.packet_seeds = packet_seeds

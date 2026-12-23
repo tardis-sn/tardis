@@ -17,12 +17,14 @@ from tardis.energy_input.gamma_ray_channel import (
     time_evolve_cumulative_decay,
 )
 from tardis.energy_input.main_gamma_ray_loop import get_effective_time_array
-from tardis.energy_input.transport.GXPacket import GXPacketCollection
 from tardis.energy_input.util import H_CGS_KEV
 from tardis.io.configuration.config_reader import Configuration
 from tardis.model import SimulationState
 from tardis.transport.montecarlo.packet_source.high_energy import (
     GammaRayPacketSource,
+)
+from tardis.transport.montecarlo.packets.packet_collections import (
+    GXPacketCollection,
 )
 
 
