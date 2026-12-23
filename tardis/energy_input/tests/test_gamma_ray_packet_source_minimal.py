@@ -16,14 +16,17 @@ from tardis.energy_input.gamma_ray_channel import (
     create_isotope_dicts,
     time_evolve_cumulative_decay,
 )
-from tardis.energy_input.main_gamma_ray_loop import get_effective_time_array
-from tardis.energy_input.transport.GXPacket import GXPacketCollection
 from tardis.energy_input.util import H_CGS_KEV
+from tardis.io.atom_data import AtomData
 from tardis.io.configuration.config_reader import Configuration
 from tardis.model import SimulationState
 from tardis.transport.montecarlo.packet_source.high_energy import (
     GammaRayPacketSource,
 )
+from tardis.transport.montecarlo.packets.packet_collections import (
+    GXPacketCollection,
+)
+from tardis.transport.time_grid import TransportTimeGrid
 
 
 @pytest.fixture(scope="module")
@@ -72,26 +75,27 @@ def isotope_decay_df(total_decays_df, atomic_dataset):
 
 
 @pytest.fixture(scope="module")
-def effective_time_array():
-    """Create effective time array for testing."""
-    times, effective_times = get_effective_time_array(0.1, 1.0, "linear", 2)
-    return times, effective_times
+def effective_time_array() -> TransportTimeGrid:
+    """Use two equal decay intervals between 0.1 and 1 day."""
+    return TransportTimeGrid.from_spacing(0.1, 1.0, "linear", 2)
 
 
 @pytest.fixture(scope="module")
-def cumulative_decays_df(simulation_state, atomic_dataset, effective_time_array):
-    """
-    Create cumulative decays dataframe that evolves over time,
-    similar to workflow's time_evolve_cumulative_decay_expanded.
-    """
+def cumulative_decays_df(
+    simulation_state: SimulationState,
+    atomic_dataset: AtomData,
+    effective_time_array: TransportTimeGrid,
+) -> pd.DataFrame:
+    """Compute shell and isotope decays at the grid boundaries in days."""
     isotopic_mass_fraction = simulation_state.composition.nuclide_mass_fraction
     cell_masses = (simulation_state.volume * simulation_state.density).to(u.g)
     gamma_ray_lines = atomic_dataset.decay_radiation_data
 
-    times, _ = effective_time_array
-
     cumulative_decays_df = time_evolve_cumulative_decay(
-        isotopic_mass_fraction, cell_masses, gamma_ray_lines, times
+        isotopic_mass_fraction,
+        cell_masses,
+        gamma_ray_lines,
+        effective_time_array.boundaries,
     )
 
     return cumulative_decays_df
@@ -99,13 +103,17 @@ def cumulative_decays_df(simulation_state, atomic_dataset, effective_time_array)
 
 @pytest.fixture(scope="module")
 def packet_source_params(
-    simulation_state, isotope_decay_df, effective_time_array, cumulative_decays_df
-):
+    simulation_state: SimulationState,
+    isotope_decay_df: pd.DataFrame,
+    effective_time_array: TransportTimeGrid,
+    cumulative_decays_df: pd.DataFrame,
+) -> dict[str, object]:
     """Calculate parameters for packet source from simulation state."""
     inner_velocities = simulation_state.v_inner.to("cm/s").value
     outer_velocities = simulation_state.v_outer.to("cm/s").value
 
-    times, effective_times = effective_time_array
+    times = effective_time_array.boundaries
+    effective_times = effective_time_array.effective_times
 
     return {
         "cumulative_decays_df": cumulative_decays_df,
