@@ -1,7 +1,0 @@
-tardis.transport.montecarlo.packets.packet\_rng module
-======================================================
-
-.. automodule:: tardis.transport.montecarlo.packets.packet_rng
-   :members:
-   :show-inheritance:
-   :undoc-members:

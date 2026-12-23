@@ -1,7 +1,0 @@
-tardis.energy\_input.transport.high\_energy\_timestep module
-============================================================
-
-.. automodule:: tardis.energy_input.transport.high_energy_timestep
-   :members:
-   :show-inheritance:
-   :undoc-members:

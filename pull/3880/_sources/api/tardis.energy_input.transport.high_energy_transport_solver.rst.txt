@@ -1,7 +1,0 @@
-tardis.energy\_input.transport.high\_energy\_transport\_solver module
-=====================================================================
-
-.. automodule:: tardis.energy_input.transport.high_energy_transport_solver
-   :members:
-   :show-inheritance:
-   :undoc-members:

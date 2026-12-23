@@ -1,7 +1,0 @@
-tardis.opacities.high\_energy.opacity\_solver module
-====================================================
-
-.. automodule:: tardis.opacities.high_energy.opacity_solver
-   :members:
-   :show-inheritance:
-   :undoc-members:

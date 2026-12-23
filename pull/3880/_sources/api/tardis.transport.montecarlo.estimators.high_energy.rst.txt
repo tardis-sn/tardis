@@ -1,7 +1,0 @@
-tardis.transport.montecarlo.estimators.high\_energy module
-==========================================================
-
-.. automodule:: tardis.transport.montecarlo.estimators.high_energy
-   :members:
-   :show-inheritance:
-   :undoc-members:
