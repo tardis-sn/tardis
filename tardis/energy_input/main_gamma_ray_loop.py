@@ -276,7 +276,6 @@ def run_gamma_ray_loop(
     isotope_positron_fraction = legacy_calculate_positron_fraction(
         legacy_isotope_decacy_df,
         packet_collection.source_isotopes,
-        number_of_packets,
     )
 
     # add the isotope positron energy to the total energy at each shell and time
