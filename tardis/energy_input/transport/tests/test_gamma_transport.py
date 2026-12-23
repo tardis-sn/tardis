@@ -24,7 +24,6 @@ from tardis.energy_input.transport.gamma_ray_interactions import (
 )
 from tardis.energy_input.transport.GXPacket import (
     GXPacket,
-    GXPacketCollection,
     GXPacketStatus,
 )
 from tardis.energy_input.util import (
@@ -36,6 +35,9 @@ from tardis.opacities.opacities import (
     compton_opacity_calculation,
     pair_creation_opacity_artis,
     photoabsorption_opacity_calculation,
+)
+from tardis.transport.montecarlo.packets.packet_collections import (
+    GXPacketCollection,
 )
 
 RTOL = 1.0e-12
@@ -72,6 +74,7 @@ def gamma_packet_collection(gamma_packet: GXPacket) -> GXPacketCollection:
         np.array([gamma_packet.time_idx], dtype=np.int64),
         np.array(["Ni56"], dtype="<U16"),
         np.array([1963], dtype=np.int64),
+        np.zeros(1, dtype=np.int64),
     )
 
 

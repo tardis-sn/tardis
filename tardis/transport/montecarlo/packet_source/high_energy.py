@@ -7,15 +7,15 @@ import pandas as pd
 from tardis.energy_input.samplers import (
     PositroniumSampler,
 )
-from tardis.energy_input.transport.GXPacket import (
-    GXPacketCollection,
-)
 from tardis.energy_input.util import (
     H_CGS_KEV,
     doppler_factor_3d_all_packets,
     get_random_unit_vectors,
 )
 from tardis.transport.montecarlo.packet_source.base import BasePacketSource
+from tardis.transport.montecarlo.packets.packet_collections import (
+    GXPacketCollection,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ PARA_TO_ORTHO_RATIO = 0.25
 
 
 class GammaRayPacketSource(BasePacketSource):
-    """Packet source for gamma-ray transport packets."""
+    """Create high-energy photon packets from radioactive decays."""
 
     def __init__(
         self,
@@ -38,9 +38,9 @@ class GammaRayPacketSource(BasePacketSource):
         **kwargs: object,
     ) -> None:
         """
-        Initialize gamma ray packet source.
+        Initialize the high-energy packet source.
 
-        Initializes a gamma ray packet source for creating gamma ray packets
+        Configure the source to create high-energy photon packets
         from radioactive decay data, including support for positronium formation.
 
         Parameters
@@ -68,7 +68,7 @@ class GammaRayPacketSource(BasePacketSource):
 
         Notes
         -----
-        This packet source generates gamma ray packets from radioactive decay
+        This packet source generates high-energy photons from radioactive decay
         events, with proper handling of:
         - Spatial distribution within shells
         - Time-dependent decay processes
@@ -219,7 +219,7 @@ class GammaRayPacketSource(BasePacketSource):
         Create random isotropic directions for packets.
 
         Generates an array of random unit vectors representing isotropic
-        directions for gamma ray packets.
+        directions for high-energy packets.
 
         Parameters
         ----------
@@ -248,7 +248,7 @@ class GammaRayPacketSource(BasePacketSource):
         self, no_of_packets: int, energy: float
     ) -> np.ndarray:
         """
-        Create uniform packet energies for gamma ray packets.
+        Create uniform packet energies for high-energy photons.
 
         Generates an array of identical packet energies for a specified
         number of packets.
@@ -371,9 +371,9 @@ class GammaRayPacketSource(BasePacketSource):
         legacy_energy_per_packet: float | None = None,
     ) -> GXPacketCollection:
         """
-        Initialize a collection of gamma ray packets for simulation.
+        Initialize a collection of high-energy packets for simulation.
 
-        Creates a collection of gamma ray packets from radioactive decay data,
+        Creates a collection of high-energy packets from radioactive decay data,
         including proper spatial distribution, directional sampling, energy
         assignment, and Doppler corrections.
 
@@ -384,7 +384,7 @@ class GammaRayPacketSource(BasePacketSource):
             'radiation', 'decay_energy_erg', and multi-level index with
             'isotope', 'shell_number', and 'time_index'.
         number_of_packets : int
-            Total number of gamma ray packets to create for the simulation.
+            Total number of high-energy packets to create for the simulation.
         legacy_energy_per_packet : float, optional
             Legacy energy per packet [erg] for backwards compatibility.
             If None, energy per packet is calculated from total gamma ray
@@ -393,7 +393,7 @@ class GammaRayPacketSource(BasePacketSource):
         Returns
         -------
         GXPacketCollection
-            Collection of gamma ray packets with initialized properties:
+            Collection of high-energy packets with initialized properties:
             - locations: 3D positions in the simulation domain
             - directions: isotropic unit direction vectors
             - energies: rest frame and comoving frame energies
@@ -531,17 +531,14 @@ class GammaRayPacketSource(BasePacketSource):
             np.asarray(decay_time_indices, dtype=np.int64),
             source_isotopes=np.asarray(source_isotopes, dtype="<U16"),
             packet_seeds=np.asarray(packet_seeds, dtype=np.int64),
+            rng_draw_counts=np.zeros_like(packet_seeds, dtype=np.int64),
         )
 
 
 def legacy_calculate_positron_fraction(
-    isotope_decay_df: pd.DataFrame, isotopes: np.ndarray, number_of_packets: int
-) -> np.ndarray:
-    """
-    Calculate positron kinetic energy fraction relative to gamma ray energy.
-
-    Computes the fraction of energy released as positron kinetic energy
-    compared to gamma ray energy for each isotope associated with packets.
+    isotope_decay_df: pd.DataFrame, isotopes: npt.NDArray[np.str_]
+) -> npt.NDArray[np.float64]:
+    """Calculate the ratio of positron kinetic energy to gamma-ray energy.
 
     Parameters
     ----------
@@ -552,34 +549,20 @@ def legacy_calculate_positron_fraction(
     isotopes : np.ndarray
         Array of isotope names as strings, where each isotope is
         associated with a packet.
-    number_of_packets : int
-        Total number of gamma ray packets in the simulation.
 
     Returns
     -------
     np.ndarray
-        Array of positron energy fractions with length number_of_packets.
-        Each element represents the ratio of positron kinetic energy to
-        gamma ray energy for the corresponding packet's source isotope.
+        Energy ratio for each packet's source isotope.
 
     Notes
     -----
-    This function:
-
-    1. Filters decay data for shell_number == 0 to avoid double counting
-    2. Separates gamma ray ('g') and beta plus ('bp') radiation channels
-    3. Sums energy per isotope for each radiation type
-    4. Calculates fraction = E_positron / E_gamma for each isotope
-    5. Maps isotope fractions to packet array
-
-    Isotopes not present in the decay DataFrame receive a fraction of 0.0.
-    This is used for legacy compatibility and may be deprecated in favor
-    of more sophisticated positron energy modeling.
+    The radiation channels are the same in every shell. Use shell zero to
+    count each channel once.
+    Isotopes absent from the decay data receive a ratio of zero.
     """
-    isotope_positron_fraction = np.zeros(number_of_packets)
+    isotope_positron_fraction = np.zeros(len(isotopes))
 
-    # Find the positron fraction from the zeroth shell of the dataframe
-    # this is because the total positron kinetic energy is the same for all shells
     shell_number_0 = isotope_decay_df[
         isotope_decay_df.index.get_level_values("shell_number") == 0
     ]
@@ -596,13 +579,44 @@ def legacy_calculate_positron_fraction(
     gamma_energy_per_isotope = gamma_decay_df.groupby("isotope")[
         "energy_per_channel_keV"
     ].sum()
-    # TODO: Possibly move this for loop
     for i, isotope in enumerate(isotopes):
-        if (
-            isotope in positron_energy_per_isotope
-        ):  # check if isotope is in the dataframe
+        if isotope in positron_energy_per_isotope:
             isotope_positron_fraction[i] = (
                 positron_energy_per_isotope[isotope]
                 / gamma_energy_per_isotope[isotope]
             )
     return isotope_positron_fraction
+
+
+def calculate_positron_deposition(
+    packets: GXPacketCollection,
+    isotope_lines: pd.DataFrame,
+    tally_shape: tuple[int, int],
+) -> npt.NDArray[np.float64]:
+    """Tally locally deposited positron energy by shell and emission interval.
+
+    Parameters
+    ----------
+    packets : GXPacketCollection
+        Source packets with comoving energies and isotope, shell, and
+        emission interval labels.
+    isotope_lines : pandas.DataFrame
+        Decay transitions used to calculate the positron-to-gamma energy ratios.
+    tally_shape : tuple of int
+        Number of shells and physical intervals.
+
+    Returns
+    -------
+    numpy.ndarray
+        Positron energy in ergs for each shell and interval.
+    """
+    energy_ratio = legacy_calculate_positron_fraction(
+        isotope_lines, packets.source_isotopes
+    )
+    deposited = np.zeros(tally_shape)
+    np.add.at(
+        deposited,
+        (packets.shell, packets.time_index),
+        energy_ratio * packets.energy_cmf,
+    )
+    return deposited
