@@ -2,7 +2,10 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from tardis.energy_input.transport.GXPacket import GXPacket, GXPacketStatus
+from tardis.energy_input.transport.GXPacket import (
+    GXPacket,
+    GXPacketStatus,
+)
 from tardis.energy_input.util import (
     ELECTRON_MASS_ENERGY_KEV,
     H_CGS_KEV,
@@ -88,14 +91,17 @@ def get_compton_fraction(energy):
 
 
 @njit(**njit_dict_no_parallel)
-def get_compton_fraction_artis(energy):
-    """Gets the Compton scattering/absorption fraction
-    and angle following the scheme in ARTIS
+def get_compton_fraction_artis(
+    energy: float, random_number: float
+) -> tuple[float, float]:
+    """Sample the Compton scattering angle and fraction using ARTIS.
 
     Parameters
     ----------
     energy : float
-        Energy of the gamma-ray
+        Energy of the gamma-ray in keV.
+    random_number : float
+        Uniform draw from the packet random state.
 
     Returns
     -------
@@ -109,7 +115,7 @@ def get_compton_fraction_artis(energy):
     fraction_max = 1.0 + 2.0 * energy_norm
     fraction_min = 1.0
 
-    normalization = np.random.random() * compton_opacity_partial(
+    normalization = random_number * compton_opacity_partial(
         energy_norm, fraction_max
     )
 
@@ -203,7 +209,9 @@ def compton_scatter(
     )
 
     # compute an arbitrary perpendicular vector to the comoving direction
-    orthogonal_vector = get_perpendicular_vector(comov_direction)
+    orthogonal_vector = get_perpendicular_vector(
+        comov_direction, packet.random(), packet.random()
+    )
     # determine a random vector with compton_angle to the comoving direction
     euler_matrix_1 = euler_rodrigues(compton_angle, orthogonal_vector)
     new_vector = np.dot(
@@ -212,7 +220,7 @@ def compton_scatter(
     )
 
     # draw a random angle from [0,2pi]
-    phi = 2.0 * np.pi * np.random.random()
+    phi = 2.0 * np.pi * packet.random()
     # rotate the vector with compton_angle around the comoving direction
     euler_matrix_2 = euler_rodrigues(phi, comov_direction)
     final_compton_scattered_vector = np.dot(
@@ -253,15 +261,13 @@ def compton_scatter(
 
 
 @njit(**njit_dict_no_parallel)
-def pair_creation_packet(packet):
-    """
-    Pair creation randomly scatters the packet
-    or destroys it, based on the frequency
+def pair_creation_packet(packet: GXPacket) -> GXPacket:
+    """Scatter or absorb a packet undergoing pair creation.
 
     Parameters
     ----------
     packet : GXPacket
-        incoming packet
+        Incoming packet.
 
     Returns
     -------
@@ -272,11 +278,11 @@ def pair_creation_packet(packet):
         2 * ELECTRON_MASS_ENERGY_KEV / (H_CGS_KEV * packet.nu_cmf)
     )
 
-    if np.random.random() > probability_gamma:
+    if packet.random() > probability_gamma:
         packet.status = GXPacketStatus.PHOTOABSORPTION
         return packet
 
-    new_direction = get_random_unit_vector()
+    new_direction = get_random_unit_vector(packet.random(), packet.random())
 
     # Calculate aberration of the random angle for the rest frame
     final_direction = angle_aberration_gamma(
@@ -297,15 +303,22 @@ def pair_creation_packet(packet):
 
 
 @njit(**njit_dict_no_parallel)
-def scatter_type(compton_opacity, photoabsorption_opacity, total_opacity):
-    """
-    Determines the scattering type based on process opacities
+def scatter_type(
+    compton_opacity: float,
+    photoabsorption_opacity: float,
+    total_opacity: float,
+    random_number: float,
+) -> GXPacketStatus:
+    """Sample the interaction channel from the process opacities.
 
     Parameters
     ----------
     compton_opacity : float
     photoabsorption_opacity : float
     total_opacity : float
+        Combined opacity for all interaction channels.
+    random_number : float
+        Uniform draw from the packet random state.
 
     Returns
     -------
@@ -313,11 +326,12 @@ def scatter_type(compton_opacity, photoabsorption_opacity, total_opacity):
         Scattering process the photon encounters
 
     """
-    z = np.random.random()
-
-    if z <= (compton_opacity / total_opacity):
+    if random_number <= (compton_opacity / total_opacity):
         status = GXPacketStatus.COMPTON_SCATTER
-    elif z <= (compton_opacity + photoabsorption_opacity) / total_opacity:
+    elif (
+        random_number
+        <= (compton_opacity + photoabsorption_opacity) / total_opacity
+    ):
         status = GXPacketStatus.PHOTOABSORPTION
     else:
         status = GXPacketStatus.PAIR_CREATION

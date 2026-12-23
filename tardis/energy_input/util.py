@@ -2,6 +2,7 @@ import astropy.units as u
 import numpy as np
 import numpy.typing as npt
 from numba import njit
+from numpy.typing import NDArray
 
 import tardis.constants as const
 from tardis.opacities.opacities import kappa_calculation
@@ -40,15 +41,24 @@ def spherical_to_cartesian(r, theta, phi):
 
 
 @njit(**njit_dict_no_parallel)
-def get_random_unit_vector():
-    """Generate a random unit vector
+def get_random_unit_vector(
+    theta_random_sample: float,
+    phi_random_sample: float,
+) -> NDArray[np.float64]:
+    """Generate a random unit vector.
+
+    Parameters
+    ----------
+    theta_random_sample, phi_random_sample : float
+        Independent uniform draws for the polar angle and azimuth.
 
     Returns
     -------
-        array: random unit vector
+    numpy.ndarray
+        Cartesian components of an isotropic unit direction.
     """
-    theta = get_random_theta_photon()
-    phi = get_random_phi_photon()
+    theta = np.arccos(1.0 - 2.0 * theta_random_sample)
+    phi = 2.0 * np.pi * phi_random_sample
 
     vector = spherical_to_cartesian(1, theta, phi)
 
@@ -56,20 +66,29 @@ def get_random_unit_vector():
 
 
 @njit(**njit_dict_no_parallel)
-def get_random_unit_vectors(no_of_packets, seed):
-    """Generate a random unit vector
+def get_random_unit_vectors(
+    no_of_packets: int, seed: int | None
+) -> NDArray[np.float64]:
+    """Generate isotropic unit directions from a seeded stream.
+
+    Parameters
+    ----------
+    no_of_packets : int
+        Number of directions to generate.
+    seed : int or None
+        Seed passed to `numpy.random.seed`.
 
     Returns
     -------
-        array: random unit vector
+    numpy.ndarray
+        Cartesian components with shape (3, packet count).
     """
     directions = np.zeros((3, no_of_packets), dtype=np.float64)
     np.random.seed(seed)
     for i in range(no_of_packets):
-        theta = get_random_theta_photon()
-        phi = get_random_phi_photon()
-        vector = spherical_to_cartesian(1, theta, phi)
-        directions[:, i] = normalize_vector(vector)
+        directions[:, i] = get_random_unit_vector(
+            np.random.random(), np.random.random()
+        )
     return directions
 
 
@@ -362,30 +381,6 @@ def compton_theta_distribution(
     return theta_angles, norm_theta_distribution
 
 
-@njit(**njit_dict_no_parallel)
-def get_random_theta_photon():
-    """Get a random theta direction between 0 and pi
-
-    Returns
-    -------
-    float
-        Random theta direction
-    """
-    return np.arccos(1.0 - 2.0 * np.random.random())
-
-
-@njit(**njit_dict_no_parallel)
-def get_random_phi_photon():
-    """Get a random phi direction between 0 and 2 * pi
-
-    Returns
-    -------
-    float
-        Random phi direction
-    """
-    return 2.0 * np.pi * np.random.random()
-
-
 def convert_half_life_to_astropy_units(half_life_string):
     """Converts input half-life to use astropy units
 
@@ -431,20 +426,29 @@ def normalize_vector(vector):
 
 
 @njit(**njit_dict_no_parallel)
-def get_perpendicular_vector(original_direction):
+def get_perpendicular_vector(
+    original_direction: NDArray[np.float64],
+    theta_random_sample: float,
+    phi_random_sample: float,
+) -> NDArray[np.float64]:
     """
-    Computes a random vector which is perpendicular to the input vector
+    Generate a random vector perpendicular to the input vector.
 
     Parameters
     ----------
-    original_direction : array
+    original_direction : numpy.ndarray
+        Input direction vector.
+    theta_random_sample, phi_random_sample : float
+        Independent uniform draws for the polar angle and azimuth.
 
     Returns
     -------
     numpy.ndarray
         Perpendicular vector to the input
     """
-    random_vector = get_random_unit_vector()
+    random_vector = get_random_unit_vector(
+        theta_random_sample, phi_random_sample
+    )
     perpendicular_vector = np.cross(original_direction, random_vector)
     return normalize_vector(perpendicular_vector)
 
