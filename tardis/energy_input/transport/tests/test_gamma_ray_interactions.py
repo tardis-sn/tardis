@@ -10,7 +10,10 @@ from tardis.energy_input.transport.gamma_ray_interactions import (
     pair_creation_packet,
     scatter_type,
 )
-from tardis.energy_input.transport.GXPacket import GXPacket, GXPacketStatus
+from tardis.energy_input.transport.GXPacket import (
+    GXPacket,
+    GXPacketStatus,
+)
 from tardis.energy_input.util import (
     ELECTRON_MASS_ENERGY_KEV,
     H_CGS_KEV,
@@ -137,15 +140,13 @@ def test_compton_scatter_preserves_unit_direction(
     )
 
 
-def test_pair_creation(basic_gamma_ray):
+def test_pair_creation(basic_gamma_ray: GXPacket) -> None:
     """
 
     Parameters
     ----------
     basic_gamma_ray : GammaRay object
     """
-    np.random.seed(2)
-
     initial_direction = basic_gamma_ray.direction
     basic_gamma_ray.nu_cmf = 2 * ELECTRON_MASS_ENERGY_KEV / H_CGS_KEV
 
@@ -167,8 +168,11 @@ def test_pair_creation(basic_gamma_ray):
     ],
 )
 def test_scatter_type(
-    compton_opacity, photoabsorption_opacity, total_opacity, expected
-):
+    compton_opacity: float,
+    photoabsorption_opacity: float,
+    total_opacity: float,
+    expected: GXPacketStatus,
+) -> None:
     """Test the scattering type
 
     Parameters
@@ -180,6 +184,9 @@ def test_scatter_type(
         Expected parameters
     """
     actual = scatter_type(
-        compton_opacity, photoabsorption_opacity, total_opacity
+        compton_opacity,
+        photoabsorption_opacity,
+        total_opacity,
+        0.5,
     )
     assert actual == expected
