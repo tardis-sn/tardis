@@ -36,8 +36,9 @@ def extract_file_block(f):
 
 
 def convert_format(file_path):
-    quantities_row = []
-    prop_list = ["Velocity", "Density", "Electron density", "Temperature"]
+    # Match units to the output columns even when input blocks are reordered.
+    properties = ("Velocity", "Temperature", "Density", "Electron density")
+    units = {}
     with open(file_path) as f:
         for line in f:
             items = line.replace("(", "").replace(")", "").split()
@@ -49,8 +50,9 @@ def convert_format(file_path):
                     index=pd.Index([], name="element"),
                     dtype=np.float64,
                 )
-            if any(prop in line for prop in prop_list):
-                quantities_row.append(items[n - 1].replace("gm", "g"))
+            for prop in properties:
+                if prop in line:
+                    units[prop] = items[-1].replace("gm", "g")
             if "Time" in line:
                 time_of_model = float(items[n - 1])
             if "Velocity" in line:
@@ -85,6 +87,7 @@ def convert_format(file_path):
             "densities",
             "electron_densities",
         ]
+        quantities_row = [units[prop] for prop in properties]
         quantities_row += abundances_df.shape[0] * [1]
         return (
             abundances_df.transpose(),
