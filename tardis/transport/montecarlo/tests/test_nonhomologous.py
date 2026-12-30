@@ -1805,3 +1805,25 @@ def test_nonhomologous_opacity_solver(
             macro_atom_state.transition_line_id,
             legacy_plasma.atomic_data.macro_atom_data["lines_idx"],
         )
+
+
+def test_nonhomologous_calculate_beta_sobolev_negative_tau() -> None:
+    tau_values = np.array([-5.0, -1.0, -0.5, -1.0e-5, 0.0])
+    tau = pd.DataFrame(
+        tau_values[:, np.newaxis],
+        index=pd.Index(range(len(tau_values)), name="line"),
+        columns=[0],
+    )
+    beta = calculate_beta_sobolev(tau)
+
+    expected_exact = (1.0 - np.exp(-tau_values[:3])) / tau_values[:3]
+    npt.assert_allclose(beta.to_numpy()[:3, 0], expected_exact, rtol=1e-12)
+    npt.assert_allclose(beta.iloc[3, 0], 1.0 + 0.5e-5, rtol=1e-12)
+    npt.assert_allclose(beta.iloc[4, 0], 1.0, rtol=1e-12)
+
+    velocity_scale = np.array([1.0]) / u.s
+    beta_directional = calculate_beta_sobolev_directional(
+        tau, velocity_scale, velocity_scale
+    )
+    pdt.assert_frame_equal(beta_directional, beta)
+

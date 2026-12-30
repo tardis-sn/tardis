@@ -132,7 +132,7 @@ def numba_calculate_beta_sobolev(tau_sobolevs, beta_sobolevs):
     for i in prange(len(tau_sobolevs)):
         if tau_sobolevs[i] > 1e3:
             beta_sobolevs[i] = tau_sobolevs[i] ** -1
-        elif tau_sobolevs[i] < 1e-4:
+        elif abs(tau_sobolevs[i]) < 1e-4:
             beta_sobolevs[i] = 1 - 0.5 * tau_sobolevs[i]
         else:
             beta_sobolevs[i] = (1 - np.exp(-tau_sobolevs[i])) / (
@@ -244,7 +244,7 @@ def calculate_beta_sobolev_directional(
 
             beta_directional = np.empty_like(tau_sobolevs)
             thick = tau_sobolevs > 1e3
-            thin = tau_sobolevs < 1e-4
+            thin = np.abs(tau_sobolevs) < 1e-4
             intermediate = np.logical_not(np.logical_or(thick, thin))
             beta_directional[thick] = tau_sobolevs[thick] ** -1
             beta_directional[thin] = 1.0 - 0.5 * tau_sobolevs[thin]

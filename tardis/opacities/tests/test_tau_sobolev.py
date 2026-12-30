@@ -54,3 +54,19 @@ def test_beta_sobolev_has_correct_thin_and_thick_limits() -> None:
     npt.assert_allclose(beta.iloc[2, 0], 1.0e-4, rtol=1e-12)
     npt.assert_allclose(beta.iloc[3, 0], 1.0e-6, rtol=1e-12)
     assert np.all((beta.to_numpy() > 0.0) & (beta.to_numpy() <= 1.0))
+
+
+def test_beta_sobolev_negative_tau() -> None:
+    tau_values = np.array([-5.0, -1.0, -0.5, -1.0e-5, 0.0])
+    tau = pd.DataFrame(
+        tau_values[:, np.newaxis],
+        index=pd.Index(range(len(tau_values)), name="line"),
+        columns=[0],
+    )
+    beta = calculate_beta_sobolev(tau)
+
+    expected_exact = (1.0 - np.exp(-tau_values[:3])) / tau_values[:3]
+    npt.assert_allclose(beta.to_numpy()[:3, 0], expected_exact, rtol=1e-12)
+    npt.assert_allclose(beta.iloc[3, 0], 1.0 + 0.5e-5, rtol=1e-12)
+    npt.assert_allclose(beta.iloc[4, 0], 1.0, rtol=1e-12)
+
