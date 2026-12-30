@@ -11,8 +11,9 @@ References
     Absorbing Markov chain theory: https://en.wikipedia.org/wiki/Absorbing_Markov_chain
 """
 
+import logging
+import threading
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from typing import NamedTuple
 
 import numpy as np
@@ -22,6 +23,11 @@ from scipy import sparse
 from scipy.sparse.linalg import splu
 
 from tardis.util.base import element_symbol2atomic_number
+
+logger = logging.getLogger(__name__)
+_SUPERLU_LOCK = threading.Lock()
+_INPUT_PROBABILITY_TOL = 1e-12
+_OUTPUT_PROBABILITY_TOL = 1e-6
 
 
 class AbsorbingChainResult(NamedTuple):
@@ -77,7 +83,9 @@ def create_absorbing_probs(
     include_ionization_pool : bool, optional
         Include the shared i state in partial reduction. Defaults to False.
     max_workers : int
-        Maximum number of cell-independent sparse LU workers.
+        Maximum number of worker threads requested. Cell solves currently
+        execute serially because SciPy SuperLU is not thread-safe across
+        concurrent Python threads.
 
     Returns
     -------
@@ -177,24 +185,17 @@ def create_absorbing_probs(
         )
         for cell in range(len(matrices))
     )
+    if max_workers > 1 and len(matrices) > 1:
+        logger.warning(
+            "Running absorbing Markov chain cell solves serially "
+            "(max_workers=%d requested) because SciPy SuperLU is not "
+            "thread-safe across concurrent Python threads.",
+            max_workers,
+        )
+
     if mode == "full":
-        if max_workers > 1 and len(matrices) > 1:
-            with ThreadPoolExecutor(
-                max_workers=min(max_workers, len(matrices))
-            ) as executor:
-                for cell, solved in enumerate(
-                    executor.map(
-                        solve_cell_full,
-                        internal_matrices,
-                        buffersize=max_workers,
-                    )
-                ):
-                    matrices[cell] = solved
-        else:
-            for cell, solved in enumerate(
-                map(solve_cell_full, internal_matrices)
-            ):
-                matrices[cell] = solved
+        for cell, solved in enumerate(map(solve_cell_full, internal_matrices)):
+            matrices[cell] = solved
     elif mode == "partial":
         exit_rates = (
             np.bincount(
@@ -204,30 +205,102 @@ def create_absorbing_probs(
             )[selected]
             for cell in range(len(matrices))
         )
-        if max_workers > 1 and len(matrices) > 1:
-            with ThreadPoolExecutor(
-                max_workers=min(max_workers, len(matrices))
-            ) as executor:
-                for cell, solved in enumerate(
-                    executor.map(
-                        solve_cell_partial,
-                        internal_matrices,
-                        exit_rates,
-                        buffersize=max_workers,
-                    )
-                ):
-                    matrices[cell] = solved
-        else:
-            for cell, solved in enumerate(
-                map(
-                    solve_cell_partial,
-                    internal_matrices,
-                    exit_rates,
-                    strict=True,
-                )
-            ):
-                matrices[cell] = solved
+        for cell, solved in enumerate(
+            map(
+                solve_cell_partial,
+                internal_matrices,
+                exit_rates,
+                strict=True,
+            )
+        ):
+            matrices[cell] = solved
     return AbsorbingChainResult(matrices, residual, lookup, selected)
+
+
+def _validate_absorbing_matrix(
+    solution: npt.NDArray[np.float64],
+    internal_matrix: sparse.spmatrix,
+    exit_rates: npt.NDArray[np.float64],
+    row_sums: npt.NDArray[np.float64],
+) -> npt.NDArray[np.float64]:
+    """Validate solved first-exit probabilities for finiteness and bounds.
+
+    Parameters
+    ----------
+    solution : numpy.ndarray
+        Solved activation-by-exit-source matrix B.
+    internal_matrix : scipy.sparse.spmatrix
+        Square matrix Q of eliminated internal transition coefficients.
+    exit_rates : numpy.ndarray
+        One-dimensional exit-rate vector for each state in Q.
+    row_sums : numpy.ndarray
+        Row sums of ``internal_matrix``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Validated first-exit matrix ``solution``.
+    """
+    if not np.all(np.isfinite(solution)):
+        raise ValueError(
+            "Absorbing Markov chain solve produced non-finite entries."
+        )
+    is_substochastic = (
+        (internal_matrix.nnz == 0 or bool(np.all(internal_matrix.data >= 0.0)))
+        and bool(np.all(exit_rates >= -_INPUT_PROBABILITY_TOL))
+        and bool(np.all(row_sums + exit_rates <= 1.0 + _INPUT_PROBABILITY_TOL))
+    )
+    if is_substochastic and solution.size > 0:
+        min_prob = float(solution.min())
+        max_prob = float(solution.max())
+        if (
+            min_prob < -_OUTPUT_PROBABILITY_TOL
+            or max_prob > 1.0 + _OUTPUT_PROBABILITY_TOL
+        ):
+            raise ValueError(
+                "Absorbing Markov chain solve produced probabilities "
+                f"outside [0, 1] (min={min_prob:.6g}, max={max_prob:.6g})."
+            )
+    return solution
+
+
+def _solve_absorbing_system(
+    internal_matrix: sparse.spmatrix,
+    exit_rates: npt.NDArray[np.float64],
+    row_sums: npt.NDArray[np.float64],
+) -> npt.NDArray[np.float64]:
+    """Factorize and solve one cell's absorbing system with SuperLU serialized.
+
+    SciPy's sequential SuperLU routines (``splu`` and ``SuperLU.solve``)
+    release the GIL and invoke BLAS Level-3 kernels that can race under
+    concurrent Python threads on OpenMP-backed BLAS builds. Serializing
+    SuperLU calls with a module-level lock protects direct concurrent callers
+    of ``solve_cell_full`` and ``solve_cell_partial``.
+
+    Parameters
+    ----------
+    internal_matrix : scipy.sparse.spmatrix
+        Square matrix Q of eliminated internal transition coefficients.
+    exit_rates : numpy.ndarray
+        One-dimensional exit-rate vector for each state in Q.
+    row_sums : numpy.ndarray
+        Row sums of ``internal_matrix``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Validated activation-by-exit-source matrix B satisfying
+        ``(I - Q) B = diag(exit_rates)``.
+    """
+    system = (
+        sparse.eye(internal_matrix.shape[0], format="csc") - internal_matrix
+    ).tocsc()
+    rhs = np.diag(exit_rates)
+    with _SUPERLU_LOCK:
+        solution = splu(system, permc_spec="MMD_AT_PLUS_A").solve(rhs)
+    return _validate_absorbing_matrix(
+        solution, internal_matrix, exit_rates, row_sums
+    )
 
 
 def solve_cell_full(
@@ -248,11 +321,9 @@ def solve_cell_full(
         Activation-by-exit-source matrix for this cell. Exit coefficients are
         calculated as one minus each row sum of Q.
     """
-    exit_rates = 1 - np.asarray(internal_matrix.sum(axis=1)).ravel()
-    system = (
-        sparse.eye(internal_matrix.shape[0], format="csc") - internal_matrix
-    ).tocsc()
-    return splu(system, permc_spec="MMD_AT_PLUS_A").solve(np.diag(exit_rates))
+    row_sums = np.asarray(internal_matrix.sum(axis=1)).ravel()
+    exit_rates = 1 - row_sums
+    return _solve_absorbing_system(internal_matrix, exit_rates, row_sums)
 
 
 def solve_cell_partial(
@@ -276,7 +347,5 @@ def solve_cell_partial(
         Activation-by-exit-source matrix B satisfying
         ``(I-Q) B = diag(exit_rates)`` for this cell.
     """
-    system = (
-        sparse.eye(internal_matrix.shape[0], format="csc") - internal_matrix
-    ).tocsc()
-    return splu(system, permc_spec="MMD_AT_PLUS_A").solve(np.diag(exit_rates))
+    row_sums = np.asarray(internal_matrix.sum(axis=1)).ravel()
+    return _solve_absorbing_system(internal_matrix, exit_rates, row_sums)

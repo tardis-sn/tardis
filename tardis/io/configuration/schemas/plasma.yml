@@ -109,8 +109,10 @@ properties:
         minimum: 1
         default: 1
         description: Maximum number of worker threads for continuum macro-atom
-          opacity calculations, including the absorbing Markov chain solve.
-          Independent of montecarlo.nthreads and not limited by NUMBA_NUM_THREADS.
+          opacity calculations. Absorbing Markov chain cell solves currently
+          execute serially because SciPy SuperLU is not thread-safe across
+          concurrent Python threads. Independent of montecarlo.nthreads and
+          not limited by NUMBA_NUM_THREADS.
       species:
         type: array
         default: []
