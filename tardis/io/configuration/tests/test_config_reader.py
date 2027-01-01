@@ -11,6 +11,13 @@ from tardis.plasma.assembly.base import PlasmaSolverFactory
 from tardis.plasma.exceptions import PlasmaConfigError
 
 
+def test_from_yaml_empty_file_raises_configuration_error(tmp_path):
+    empty = tmp_path / "empty.yml"
+    empty.write_text("")
+    with pytest.raises(config_reader.ConfigurationError):
+        Configuration.from_yaml(str(empty))
+
+
 def test_convergence_section_parser():
     test_convergence_section = {
         "type": "damped",

@@ -218,6 +218,11 @@ class Configuration(ConfigurationNameSpace, ConfigWriterMixin):
             logger.critical(f"No config file named: {fname}")
             raise e
 
+        if not isinstance(yaml_dict, dict):
+            raise ConfigurationError(
+                f"Config file {fname} must contain a YAML mapping"
+            )
+
         tardis_config_version = yaml_dict.get("tardis_config_version", None)
         if tardis_config_version != "v1.0":
             raise ConfigurationError(
