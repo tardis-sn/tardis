@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
-from typing import Any, Union, Optional, Dict, List
+from pathlib import Path, PurePosixPath
+from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -119,29 +119,29 @@ class HDFWriterMixin:
                 scalars[key] = value
             elif isinstance(value, pd.MultiIndex):
                 value.to_frame(index=False).to_hdf(
-                    buf, key=str(Path(path) / key), format=format
+                    buf, key=str(PurePosixPath(path) / key), format=format
                 )
             elif isinstance(value, pd.Index):
                 value.to_frame(index=False).to_hdf(
-                    buf, key=str(Path(path) / key), format=format
+                    buf, key=str(PurePosixPath(path) / key), format=format
                 )
             elif hasattr(value, "shape"):
                 if value.ndim == 1:
                     # This try,except block is only for model.plasma.levels
                     try:
                         pd.Series(value).to_hdf(
-                            buf, key=str(Path(path) / key), format=format
+                            buf, key=str(PurePosixPath(path) / key), format=format
                         )
                     except NotImplementedError:
                         logger.debug(
                             "Could not convert SERIES to HDF. Converting DATAFRAME to HDF"
                         )
                         pd.DataFrame(value).to_hdf(
-                            buf, key=str(Path(path) / key), format=format
+                            buf, key=str(PurePosixPath(path) / key), format=format
                         )
                 else:
                     pd.DataFrame(value).to_hdf(
-                        buf, key=str(Path(path) / key), format=format
+                        buf, key=str(PurePosixPath(path) / key), format=format
                     )
             else:  # value is a TARDIS object like model, transport or plasma
                 try:
@@ -153,17 +153,17 @@ class HDFWriterMixin:
                         "Could not convert VALUE to HDF. Converting DATA (Dataframe) to HDF"
                     )
                     data = pd.DataFrame([value])
-                    data.to_hdf(buf, key=str(Path(path) / key), format=format)
+                    data.to_hdf(buf, key=str(PurePosixPath(path) / key), format=format)
 
         metadata = {"tardis_version": __version__}
         pd.Series(metadata).to_hdf(
             buf,
-            key=str(Path(path) / "metadata"),
+            key=str(PurePosixPath(path) / "metadata"),
         )
 
         if scalars:
             pd.Series(scalars, name="value").to_hdf(
-                buf, key=str(Path(path) / "scalars")
+                buf, key=str(PurePosixPath(path) / "scalars")
             )
 
         if buf.is_open:
@@ -245,7 +245,7 @@ class HDFWriterMixin:
                 )
 
         data = self.get_properties()
-        buff_path = str(Path(path) / (name or ""))
+        buff_path = str(PurePosixPath(path) / (name or ""))
         self.to_hdf_util(
             file_path_or_buf, buff_path, data, overwrite=overwrite, format=format
         )
